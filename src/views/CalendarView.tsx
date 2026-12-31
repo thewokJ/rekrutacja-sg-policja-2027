@@ -165,11 +165,11 @@ export function CalendarView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <div className="flex p-1 rounded-xl surface-muted">
             <button
               onClick={() => setMode('month')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              className={`px-3 py-1.5 min-h-[40px] rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                 mode === 'month' ? 'bg-[var(--surface-card)] shadow-xs' : 'text-secondary'
               }`}
             >
@@ -177,7 +177,7 @@ export function CalendarView({
             </button>
             <button
               onClick={() => setMode('agenda')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              className={`px-3 py-1.5 min-h-[40px] rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                 mode === 'agenda' ? 'bg-[var(--surface-card)] shadow-xs' : 'text-secondary'
               }`}
             >
@@ -186,15 +186,15 @@ export function CalendarView({
           </div>
           <button
             onClick={() => downloadIcsFile(state.calendarEvents)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sg-800 hover:bg-sg-700 text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-sg-800 hover:bg-sg-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5" /> Eksport .ics
+            <Download className="w-3.5 h-3.5 shrink-0" /> Eksport .ics
           </button>
         </div>
       </div>
 
       {/* Quick jump to key 2027 dates */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto max-w-full no-scrollbar pb-1">
         {OFFICIAL_DATES_2027.map((d) => {
           const [, mm] = d.date.split('-').map(Number);
           return (
@@ -206,7 +206,7 @@ export function CalendarView({
                 setSelectedDate(d.date);
                 setMode('month');
               }}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer border transition ${
+              className={`px-3 py-1.5 min-h-[36px] rounded-lg text-[11px] font-semibold cursor-pointer border transition whitespace-nowrap shrink-0 ${
                 d.formation === 'policja'
                   ? 'border-pol-800/30 bg-pol-50 text-pol-800 dark:bg-pol-800/25 dark:text-pol-100'
                   : 'border-amber-500/40 bg-amber-100/70 text-amber-600 dark:bg-amber-500/15 dark:text-amber-500'
@@ -219,13 +219,13 @@ export function CalendarView({
       </div>
 
       {mode === 'month' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
           {/* Month Grid */}
-          <div className="lg:col-span-2 card p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-4">
+          <div className="lg:col-span-2 card p-3 sm:p-5">
+            <div className="flex items-center justify-between mb-3 sm:mb-4">
               <button
                 onClick={prevMonth}
-                className="p-2 rounded-lg hover:bg-[var(--surface-muted)] cursor-pointer"
+                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg hover:bg-[var(--surface-muted)] cursor-pointer"
                 aria-label="Poprzedni miesiąc"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -235,14 +235,14 @@ export function CalendarView({
               </h2>
               <button
                 onClick={nextMonth}
-                className="p-2 rounded-lg hover:bg-[var(--surface-muted)] cursor-pointer"
+                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg hover:bg-[var(--surface-muted)] cursor-pointer"
                 aria-label="Następny miesiąc"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-muted mb-2">
+            <div className="grid grid-cols-7 gap-0.5 sm:gap-1 text-center text-[11px] font-semibold text-muted mb-1.5 sm:mb-2">
               {DAY_NAMES.map((dn) => (
                 <div key={dn} className="py-1">
                   {dn}
@@ -250,10 +250,10 @@ export function CalendarView({
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-1">
+            <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
               {gridCells.map((cell, idx) => {
                 if (!cell.dateIso || !cell.dayNum) {
-                  return <div key={idx} className="h-14 sm:h-20 rounded-lg surface-muted opacity-30" />;
+                  return <div key={idx} className="min-h-[48px] h-12 sm:h-20 rounded-lg surface-muted opacity-30" />;
                 }
                 const evs = eventsByDate[cell.dateIso] ?? [];
                 const off = officialByDate[cell.dateIso] ?? [];
@@ -264,7 +264,7 @@ export function CalendarView({
                   <button
                     key={cell.dateIso}
                     onClick={() => setSelectedDate(cell.dateIso!)}
-                    className={`h-14 sm:h-20 p-1.5 rounded-xl border text-left flex flex-col justify-between transition cursor-pointer ${
+                    className={`min-h-[48px] h-12 sm:h-20 p-1 sm:p-1.5 rounded-lg sm:rounded-xl border flex flex-col items-center sm:items-stretch justify-between transition cursor-pointer ${
                       isSelected
                         ? 'border-sg-700 bg-sg-50 dark:bg-sg-800/35 ring-1 ring-sg-600'
                         : off.length > 0
@@ -272,7 +272,7 @@ export function CalendarView({
                           : 'border-subtle hover:bg-[var(--surface-muted)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-center sm:justify-between w-full gap-0.5">
                       <span
                         className={`text-xs font-mono font-semibold ${
                           isToday
@@ -283,11 +283,11 @@ export function CalendarView({
                         {cell.dayNum}
                       </span>
                       {off.length > 0 && (
-                        <span className="w-2 h-2 rounded-full bg-amber-500" title={off[0].label} />
+                        <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 shrink-0" title={off[0].label} />
                       )}
                     </div>
 
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap justify-center sm:justify-start gap-0.5 sm:gap-1 min-h-[6px]">
                       {evs.slice(0, 4).map((ev) => (
                         <span
                           key={ev.id}
@@ -298,7 +298,7 @@ export function CalendarView({
                         />
                       ))}
                       {evs.length > 4 && (
-                        <span className="text-[9px] text-muted font-mono">+{evs.length - 4}</span>
+                        <span className="text-[9px] text-muted font-mono leading-none">+{evs.length - 4}</span>
                       )}
                     </div>
                   </button>
@@ -306,7 +306,7 @@ export function CalendarView({
               })}
             </div>
 
-            <div className="flex flex-wrap gap-3 mt-4 pt-3 border-t border-subtle text-[11px] text-muted">
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5 mt-4 pt-3 border-t border-subtle text-[11px] text-muted">
               {(Object.keys(CATEGORY_LABELS) as EventCategory[]).map((c) => (
                 <span key={c} className="inline-flex items-center gap-1.5">
                   <span className={`w-2 h-2 rounded-full ${CATEGORY_DOT[c]}`} />
@@ -317,7 +317,7 @@ export function CalendarView({
           </div>
 
           {/* Selected Day Panel */}
-          <div className="card p-5 space-y-4 h-fit">
+          <div className="card p-4 sm:p-5 space-y-4 h-fit">
             <div>
               <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">
                 Wybrany dzień
@@ -342,11 +342,12 @@ export function CalendarView({
                 selectedEvents.map((ev) => (
                   <div
                     key={ev.id}
-                    className="p-3 rounded-xl border border-subtle flex items-start gap-2.5 text-xs"
+                    className="p-2.5 sm:p-3 rounded-xl border border-subtle flex items-start gap-2 text-xs"
                   >
                     <button
                       onClick={() => onToggleEvent(ev.id)}
-                      className="mt-0.5 text-muted hover:text-sg-600 cursor-pointer shrink-0"
+                      className="-m-1.5 p-1.5 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-muted hover:text-sg-600 cursor-pointer shrink-0"
+                      aria-label={ev.done ? 'Oznacz jako nieukończone' : 'Oznacz jako ukończone'}
                     >
                       {ev.done ? (
                         <CheckCircle2 className="w-4 h-4 text-sg-600" />
@@ -354,17 +355,18 @@ export function CalendarView({
                         <Circle className="w-4 h-4" />
                       )}
                     </button>
-                    <div className="flex-1 min-w-0">
-                      <div className={`font-semibold ${ev.done ? 'line-through opacity-60' : ''}`}>
+                    <div className="flex-1 min-w-0 pt-1">
+                      <div className={`font-semibold break-words ${ev.done ? 'line-through opacity-60' : ''}`}>
                         {ev.time ? `${ev.time} · ` : ''}
                         {ev.title}
                       </div>
-                      {ev.description && <div className="text-muted mt-0.5">{ev.description}</div>}
+                      {ev.description && <div className="text-muted mt-0.5 break-words">{ev.description}</div>}
                     </div>
                     {!ev.milestoneId && (
                       <button
                         onClick={() => onDeleteEvent(ev.id)}
-                        className="text-muted hover:text-red-600 cursor-pointer shrink-0"
+                        className="-m-1.5 p-1.5 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-muted hover:text-red-600 cursor-pointer shrink-0"
+                        aria-label="Usuń wydarzenie"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -382,19 +384,19 @@ export function CalendarView({
                 placeholder="np. Trening: pompki + 1000 m"
                 value={newEv.title}
                 onChange={(e) => setNewEv({ ...newEv, title: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent text-xs"
+                className="w-full px-3 py-2 min-h-[44px] rounded-lg border border-subtle bg-transparent text-xs"
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="time"
                   value={newEv.time}
                   onChange={(e) => setNewEv({ ...newEv, time: e.target.value })}
-                  className="px-2.5 py-1.5 rounded-lg border border-subtle bg-transparent text-xs font-mono"
+                  className="px-2.5 py-2 min-h-[44px] rounded-lg border border-subtle bg-transparent text-xs font-mono"
                 />
                 <select
                   value={newEv.category}
                   onChange={(e) => setNewEv({ ...newEv, category: e.target.value as EventCategory })}
-                  className="px-2 py-1.5 rounded-lg border border-subtle bg-[var(--surface-card)] text-xs"
+                  className="px-2 py-2 min-h-[44px] rounded-lg border border-subtle bg-[var(--surface-card)] text-xs"
                 >
                   {(Object.keys(CATEGORY_LABELS) as EventCategory[]).map((k) => (
                     <option key={k} value={k}>
@@ -405,7 +407,7 @@ export function CalendarView({
               </div>
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-sg-800 text-white text-xs font-semibold cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] rounded-xl bg-sg-800 text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Dodaj wydarzenie
               </button>
@@ -413,21 +415,24 @@ export function CalendarView({
           </div>
         </div>
       ) : (
-        <div className="card p-5 space-y-2">
+        <div className="card p-4 sm:p-5 space-y-1">
           <h2 className="font-bold text-sm mb-3">Agenda nadchodzących wydarzeń</h2>
           {agendaEvents.map((ev) => (
-            <div key={ev.id} className="py-2.5 border-b border-subtle last:border-0 flex items-center justify-between gap-3 text-sm">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="font-mono text-xs text-muted w-24 shrink-0">{ev.date}</span>
-                <span className={`w-2 h-2 rounded-full shrink-0 ${CATEGORY_DOT[ev.category]}`} />
-                <span className={`truncate ${ev.done ? 'line-through opacity-60' : 'font-medium'}`}>
-                  {ev.time ? `${ev.time} · ` : ''}
-                  {ev.title}
-                </span>
+            <div key={ev.id} className="py-2.5 border-b border-subtle last:border-0 flex items-center justify-between gap-2 text-sm">
+              <div className="flex items-start sm:items-center gap-2.5 flex-1 min-w-0">
+                <span className={`w-2 h-2 rounded-full shrink-0 mt-1.5 sm:mt-0 ${CATEGORY_DOT[ev.category]}`} />
+                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3 min-w-0 flex-1">
+                  <span className="font-mono text-[11px] sm:text-xs text-muted sm:w-24 shrink-0">{ev.date}</span>
+                  <span className={`break-words sm:truncate ${ev.done ? 'line-through opacity-60' : 'font-medium'}`}>
+                    {ev.time ? `${ev.time} · ` : ''}
+                    {ev.title}
+                  </span>
+                </div>
               </div>
               <button
                 onClick={() => onToggleEvent(ev.id)}
-                className="text-muted hover:text-sg-600 cursor-pointer shrink-0"
+                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-muted hover:text-sg-600 cursor-pointer shrink-0 rounded-lg hover:bg-[var(--surface-muted)]"
+                aria-label={ev.done ? 'Oznacz jako nieukończone' : 'Oznacz jako ukończone'}
               >
                 {ev.done ? <CheckCircle2 className="w-4 h-4 text-sg-600" /> : <Circle className="w-4 h-4" />}
               </button>

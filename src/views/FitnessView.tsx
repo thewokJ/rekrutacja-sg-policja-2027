@@ -192,7 +192,7 @@ export function FitnessView({
           </p>
         </div>
 
-        <div className="flex items-center p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto">
+        <div className="flex items-center flex-nowrap p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto no-scrollbar">
           {(
             [
               { id: 'calc', label: 'Kalkulator' },
@@ -204,7 +204,7 @@ export function FitnessView({
             <button
               key={t.id}
               onClick={() => setSubTab(t.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 subTab === t.id
                   ? 'bg-[var(--surface-card)] shadow-xs text-[var(--text-primary)]'
                   : 'text-secondary hover:text-[var(--text-primary)]'
@@ -220,10 +220,10 @@ export function FitnessView({
       {subTab === 'calc' && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center p-1 rounded-xl surface-muted max-w-full overflow-x-auto">
+            <div className="flex items-center flex-nowrap p-1 rounded-xl surface-muted max-w-full overflow-x-auto no-scrollbar">
               <button
                 onClick={() => setCalcFormation('sg')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                   calcFormation === 'sg' ? 'bg-sg-800 text-white' : 'text-secondary'
                 }`}
               >
@@ -231,7 +231,7 @@ export function FitnessView({
               </button>
               <button
                 onClick={() => setCalcFormation('policja')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                   calcFormation === 'policja' ? 'bg-pol-800 text-white' : 'text-secondary'
                 }`}
               >
@@ -240,11 +240,11 @@ export function FitnessView({
             </div>
 
             {calcFormation === 'sg' && (
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex items-center gap-2 text-xs w-full sm:w-auto">
                 <select
                   value={gender}
                   onChange={(e) => onUpdateProfile({ gender: e.target.value as Gender })}
-                  className="px-2.5 py-1.5 rounded-lg border border-subtle bg-[var(--surface-card)]"
+                  className="flex-1 sm:flex-none min-h-[44px] px-3 py-2 rounded-lg border border-subtle bg-[var(--surface-card)]"
                 >
                   <option value="M">Mężczyzna</option>
                   <option value="K">Kobieta</option>
@@ -252,7 +252,7 @@ export function FitnessView({
                 <select
                   value={ageGroup}
                   onChange={(e) => onUpdateProfile({ ageGroup: e.target.value as AgeGroup })}
-                  className="px-2.5 py-1.5 rounded-lg border border-subtle bg-[var(--surface-card)]"
+                  className="flex-1 sm:flex-none min-h-[44px] px-3 py-2 rounded-lg border border-subtle bg-[var(--surface-card)]"
                 >
                   <option value="under30">do 30 lat</option>
                   <option value="over31">od 31 lat</option>
@@ -268,42 +268,43 @@ export function FitnessView({
 
                 {(
                   [
-                    { id: 'pompki', label: '1. Pompki (bez przerwy)', placeholder: 'np. 32', step: '1', unit: 'powt.' },
-                    { id: 'koperta', label: '2. Bieg „koperta” (3×5 m)', placeholder: 'np. 25.4', step: '0.1', unit: 's' },
-                    { id: 'skok', label: '3. Skok w dal z miejsca', placeholder: 'np. 220', step: '1', unit: 'cm' },
-                    { id: 'skretosklony', label: '4. Skrętoskłony (60 s)', placeholder: 'np. 41', step: '1', unit: 'powt.' },
+                    { id: 'pompki', label: '1. Pompki (bez przerwy)', placeholder: 'np. 32', step: '1', unit: 'powt.', inputMode: 'numeric' },
+                    { id: 'koperta', label: '2. Bieg „koperta” (3×5 m)', placeholder: 'np. 25.4', step: '0.1', unit: 's', inputMode: 'decimal' },
+                    { id: 'skok', label: '3. Skok w dal z miejsca', placeholder: 'np. 220', step: '1', unit: 'cm', inputMode: 'numeric' },
+                    { id: 'skretosklony', label: '4. Skrętoskłony (60 s)', placeholder: 'np. 41', step: '1', unit: 'powt.', inputMode: 'numeric' },
                   ] as const
                 ).map((item) => {
                   const n = norms[item.id];
                   const g = sgScore.trials[item.id].grade;
                   return (
-                    <div key={item.id} className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center pb-3 border-b border-subtle last:border-0">
-                      <div className="sm:col-span-6">
+                    <div key={item.id} className="flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center pb-3 border-b border-subtle last:border-0">
+                      <div className="sm:col-span-6 min-w-0">
                         <div className="text-sm font-medium">{item.label}</div>
                         <div className="text-[11px] text-muted font-mono">
                           dst(3): {n.dst} · db(4): {n.db} · bdb(5): {n.bdb} {item.unit}
                         </div>
                       </div>
-                      <div className="sm:col-span-4 flex items-center gap-2">
-                        <input
-                          type="number"
-                          step={item.step}
-                          min={0}
-                          placeholder={item.placeholder}
-                          value={state.sgInputs[item.id]}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            onUpdateSgInputs({
-                              ...state.sgInputs,
-                              [item.id]: raw === '' ? '' : Number(raw),
-                            });
-                          }}
-                          className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent font-mono text-sm"
-                        />
-                        <span className="text-xs text-muted w-10 shrink-0">{item.unit}</span>
-                      </div>
-                      <div className="sm:col-span-2 flex justify-end">
-                        <span className={`px-2.5 py-1 rounded-lg font-mono text-xs font-bold ${gradeBadge(g)}`}>
+                      <div className="flex items-center gap-2 sm:col-span-6">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <input
+                            type="number"
+                            inputMode={item.inputMode}
+                            step={item.step}
+                            min={0}
+                            placeholder={item.placeholder}
+                            value={state.sgInputs[item.id]}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              onUpdateSgInputs({
+                                ...state.sgInputs,
+                                [item.id]: raw === '' ? '' : Number(raw),
+                              });
+                            }}
+                            className="w-full min-w-0 min-h-[44px] px-3 py-2 rounded-lg border border-subtle bg-transparent font-mono text-sm"
+                          />
+                          <span className="text-xs text-muted w-10 shrink-0">{item.unit}</span>
+                        </div>
+                        <span className={`px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold shrink-0 min-w-[54px] text-center ${gradeBadge(g)}`}>
                           {g === 0 ? '0 pkt' : `oc. ${g}`}
                         </span>
                       </div>
@@ -312,14 +313,14 @@ export function FitnessView({
                 })}
 
                 {/* 5. Skłon w przód */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center pb-3 border-b border-subtle">
-                  <div className="sm:col-span-6">
+                <div className="flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center pb-3 border-b border-subtle">
+                  <div className="sm:col-span-6 min-w-0">
                     <div className="text-sm font-medium">5. Skłon tułowia w przód (utrzymanie 3 s)</div>
                     <div className="text-[11px] text-muted">
                       Wybierz najwyższy poziom, który utrzymujesz bez uginania kolan.
                     </div>
                   </div>
-                  <div className="sm:col-span-4">
+                  <div className="flex items-center gap-2 sm:col-span-6">
                     <select
                       value={state.sgInputs.sklon}
                       onChange={(e) =>
@@ -328,24 +329,22 @@ export function FitnessView({
                           sklon: Number(e.target.value) as FlexibilityLevel,
                         })
                       }
-                      className="w-full px-2.5 py-2 rounded-lg border border-subtle bg-[var(--surface-card)] text-xs"
+                      className="flex-1 min-w-0 min-h-[44px] px-2.5 py-2 rounded-lg border border-subtle bg-[var(--surface-card)] text-xs"
                     >
                       <option value={0}>0 — poniżej normy</option>
                       <option value={1}>3 — {norms.sklonDescriptions.dst}</option>
                       <option value={2}>4 — {norms.sklonDescriptions.db}</option>
                       <option value={3}>5 — {norms.sklonDescriptions.bdb}</option>
                     </select>
-                  </div>
-                  <div className="sm:col-span-2 flex justify-end">
-                    <span className={`px-2.5 py-1 rounded-lg font-mono text-xs font-bold ${gradeBadge(sgScore.trials.sklon.grade)}`}>
+                    <span className={`px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold shrink-0 min-w-[54px] text-center ${gradeBadge(sgScore.trials.sklon.grade)}`}>
                       {sgScore.trials.sklon.grade === 0 ? '0 pkt' : `oc. ${sgScore.trials.sklon.grade}`}
                     </span>
                   </div>
                 </div>
 
                 {/* 6. Bieg 1000/600m */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
-                  <div className="sm:col-span-6">
+                <div className="flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center">
+                  <div className="sm:col-span-6 min-w-0">
                     <div className="text-sm font-medium">6. Bieg wytrzymałościowy ({norms.bieg.distanceLabel})</div>
                     <div className="text-[11px] text-muted font-mono">
                       dst(3): {formatSecondsToMinSec(norms.bieg.dst)} · db(4):{' '}
@@ -353,24 +352,25 @@ export function FitnessView({
                       {formatSecondsToMinSec(norms.bieg.bdb)}
                     </div>
                   </div>
-                  <div className="sm:col-span-4 flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="np. 4:20 lub 260"
-                      value={runInputText}
-                      onChange={(e) => {
-                        setRunInputText(e.target.value);
-                        onUpdateSgInputs({
-                          ...state.sgInputs,
-                          bieg: parseMinSecToSeconds(e.target.value),
-                        });
-                      }}
-                      className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent font-mono text-sm"
-                    />
-                    <span className="text-xs text-muted w-10 shrink-0">m:s</span>
-                  </div>
-                  <div className="sm:col-span-2 flex justify-end">
-                    <span className={`px-2.5 py-1 rounded-lg font-mono text-xs font-bold ${gradeBadge(sgScore.trials.bieg.grade)}`}>
+                  <div className="flex items-center gap-2 sm:col-span-6">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <input
+                        type="text"
+                        inputMode="text"
+                        placeholder="np. 4:20 lub 260"
+                        value={runInputText}
+                        onChange={(e) => {
+                          setRunInputText(e.target.value);
+                          onUpdateSgInputs({
+                            ...state.sgInputs,
+                            bieg: parseMinSecToSeconds(e.target.value),
+                          });
+                        }}
+                        className="w-full min-w-0 min-h-[44px] px-3 py-2 rounded-lg border border-subtle bg-transparent font-mono text-sm"
+                      />
+                      <span className="text-xs text-muted w-10 shrink-0">m:s</span>
+                    </div>
+                    <span className={`px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold shrink-0 min-w-[54px] text-center ${gradeBadge(sgScore.trials.bieg.grade)}`}>
                       {sgScore.trials.bieg.grade === 0 ? '0 pkt' : `oc. ${sgScore.trials.bieg.grade}`}
                     </span>
                   </div>
@@ -411,11 +411,11 @@ export function FitnessView({
                   placeholder="Notatka do pomiaru (opcjonalnie)"
                   value={logNotes}
                   onChange={(e) => setLogNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent text-xs"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-subtle bg-transparent text-xs"
                 />
                 <button
                   onClick={() => handleSaveLog('sg')}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sg-800 hover:bg-sg-700 text-white text-sm font-semibold cursor-pointer"
+                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sg-800 hover:bg-sg-700 text-white text-sm font-semibold cursor-pointer"
                 >
                   <Save className="w-4 h-4" /> Zapisz wynik w dzienniku
                 </button>
@@ -429,43 +429,44 @@ export function FitnessView({
                 <h2 className="font-bold text-base">Wpisz wyniki prób Policji (Dz.U. 2025 poz. 248)</h2>
                 {(
                   [
-                    { id: 'pilka', label: '1. Rzut piłką lekarską 3 kg', placeholder: 'np. 9.2', step: '0.1' },
-                    { id: 'brzuszki', label: '2. Siady z leżenia (brzuszki 30 s)', placeholder: 'np. 23', step: '1' },
-                    { id: 'koperta_pol', label: '3. Bieg ze zmianą kierunku (koperta 3 okr.)', placeholder: 'np. 26.8', step: '0.1' },
-                    { id: 'wahadlowy', label: '4. Bieg wahadłowy 90 s (odcinki 10 m)', placeholder: 'np. 21', step: '1' },
-                  ] as { id: PolicjaTrialId; label: string; placeholder: string; step: string }[]
+                    { id: 'pilka', label: '1. Rzut piłką lekarską 3 kg', placeholder: 'np. 9.2', step: '0.1', inputMode: 'decimal' },
+                    { id: 'brzuszki', label: '2. Siady z leżenia (brzuszki 30 s)', placeholder: 'np. 23', step: '1', inputMode: 'numeric' },
+                    { id: 'koperta_pol', label: '3. Bieg ze zmianą kierunku (koperta 3 okr.)', placeholder: 'np. 26.8', step: '0.1', inputMode: 'decimal' },
+                    { id: 'wahadlowy', label: '4. Bieg wahadłowy 90 s (odcinki 10 m)', placeholder: 'np. 21', step: '1', inputMode: 'numeric' },
+                  ] as { id: PolicjaTrialId; label: string; placeholder: string; step: string; inputMode: 'numeric' | 'decimal' }[]
                 ).map((item) => {
                   const n = POLICJA_NORMS[item.id];
                   const res = polScore.trials[item.id];
                   return (
-                    <div key={item.id} className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center pb-3 border-b border-subtle last:border-0">
-                      <div className="sm:col-span-6">
+                    <div key={item.id} className="flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center pb-3 border-b border-subtle last:border-0">
+                      <div className="sm:col-span-6 min-w-0">
                         <div className="text-sm font-medium">{item.label}</div>
                         <div className="text-[11px] text-muted font-mono">
                           min: {n.minPass} {n.unit} · 15 pkt: {n.maxFor15} {n.unit}
                         </div>
                       </div>
-                      <div className="sm:col-span-4 flex items-center gap-2">
-                        <input
-                          type="number"
-                          step={item.step}
-                          min={0}
-                          placeholder={item.placeholder}
-                          value={state.polInputs[item.id]}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            onUpdatePolInputs({
-                              ...state.polInputs,
-                              [item.id]: raw === '' ? '' : Number(raw),
-                            });
-                          }}
-                          className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent font-mono text-sm"
-                        />
-                        <span className="text-xs text-muted w-12 shrink-0">{n.unit}</span>
-                      </div>
-                      <div className="sm:col-span-2 flex justify-end">
+                      <div className="flex items-center gap-2 sm:col-span-6">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <input
+                            type="number"
+                            inputMode={item.inputMode}
+                            step={item.step}
+                            min={0}
+                            placeholder={item.placeholder}
+                            value={state.polInputs[item.id]}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              onUpdatePolInputs({
+                                ...state.polInputs,
+                                [item.id]: raw === '' ? '' : Number(raw),
+                              });
+                            }}
+                            className="w-full min-w-0 min-h-[44px] px-3 py-2 rounded-lg border border-subtle bg-transparent font-mono text-sm"
+                          />
+                          <span className="text-xs text-muted w-12 shrink-0">{n.unit}</span>
+                        </div>
                         <span
-                          className={`px-2.5 py-1 rounded-lg font-mono text-xs font-bold ${
+                          className={`px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold shrink-0 min-w-[54px] text-center ${
                             res.passed
                               ? 'bg-pol-100 text-pol-800 dark:bg-pol-800/40 dark:text-pol-100'
                               : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
@@ -505,11 +506,11 @@ export function FitnessView({
                   placeholder="Notatka do pomiaru (opcjonalnie)"
                   value={logNotes}
                   onChange={(e) => setLogNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent text-xs"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-subtle bg-transparent text-xs"
                 />
                 <button
                   onClick={() => handleSaveLog('policja')}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-pol-800 hover:bg-pol-700 text-white text-sm font-semibold cursor-pointer"
+                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-pol-800 hover:bg-pol-700 text-white text-sm font-semibold cursor-pointer"
                 >
                   <Save className="w-4 h-4" /> Zapisz wynik w dzienniku
                 </button>
@@ -527,10 +528,10 @@ export function FitnessView({
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
               <Timer className="w-4 h-4" /> {presetLabel}
             </div>
-            <div className="font-mono text-6xl sm:text-7xl font-bold tracking-tight">
+            <div className="font-mono text-5xl sm:text-7xl font-bold tracking-tight">
               {formatTimer(displayTimerMs)}
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3 w-full">
               <button
                 onClick={() => {
                   if (timerMode === 'countdown' && elapsedMs >= presetSeconds * 1000) {
@@ -540,7 +541,7 @@ export function FitnessView({
                   if (!running && soundEnabled) playBeep(980, 120, 0.16);
                   setRunning((r) => !r);
                 }}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-sg-800 hover:bg-sg-700 text-white font-semibold cursor-pointer"
+                className="min-h-[48px] text-base inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-sg-800 hover:bg-sg-700 text-white font-semibold cursor-pointer"
               >
                 {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                 {running ? 'Pauza' : 'Start'}
@@ -551,13 +552,13 @@ export function FitnessView({
                   setElapsedMs(0);
                   lastBeepSecRef.current = -1;
                 }}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-subtle hover:bg-[var(--surface-muted)] font-semibold cursor-pointer"
+                className="min-h-[48px] text-base inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-subtle hover:bg-[var(--surface-muted)] font-semibold cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" /> Reset
               </button>
               <button
                 onClick={() => setSoundEnabled((s) => !s)}
-                className={`inline-flex items-center gap-1.5 px-3 py-3 rounded-xl border border-subtle text-xs font-semibold cursor-pointer ${
+                className={`min-h-[48px] inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl border border-subtle text-xs font-semibold cursor-pointer ${
                   soundEnabled ? 'text-sg-700 dark:text-sg-100' : 'text-muted opacity-60'
                 }`}
               >
@@ -579,7 +580,7 @@ export function FitnessView({
               <button
                 key={p.label}
                 onClick={() => selectPreset(p.label, p.mode, p.sec)}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
+                className={`w-full min-h-[44px] text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
                   presetLabel === p.label
                     ? 'bg-sg-800 text-white'
                     : 'surface-muted hover:opacity-90'
@@ -754,7 +755,7 @@ export function FitnessView({
                     </div>
                     <button
                       onClick={() => onDeleteLog(l.id)}
-                      className="text-muted hover:text-red-600 cursor-pointer"
+                      className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-muted hover:text-red-600 cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

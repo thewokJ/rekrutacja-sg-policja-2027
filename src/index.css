@@ -52,6 +52,8 @@
     background-color: var(--surface-bg);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
   }
 
   body {
@@ -59,7 +61,33 @@
     min-height: 100vh;
     background-color: var(--surface-bg);
     color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
   }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+}
+
+/* Unlayered so it overrides Tailwind v4 text-xs/text-sm utilities and prevents iOS Safari auto-zoom */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .card {

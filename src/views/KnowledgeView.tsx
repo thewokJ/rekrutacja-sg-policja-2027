@@ -381,7 +381,7 @@ export function KnowledgeView({
           </p>
         </div>
 
-        <div className="flex items-center p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto">
+        <div className="flex items-center flex-nowrap p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto no-scrollbar">
           {(
             [
               { id: 'exam', label: 'Symulator' },
@@ -392,7 +392,7 @@ export function KnowledgeView({
             <button
               key={t.id}
               onClick={() => setSubTab(t.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 subTab === t.id
                   ? 'bg-[var(--surface-card)] shadow-xs text-[var(--text-primary)]'
                   : 'text-secondary hover:text-[var(--text-primary)]'
@@ -409,11 +409,11 @@ export function KnowledgeView({
         <div className="space-y-6">
           {!examQuestions && (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                 <div className="text-xs text-secondary">
                   Zakres pytań do losowania egzaminu:
                 </div>
-                <div className="flex items-center p-1 rounded-xl surface-muted max-w-full overflow-x-auto">
+                <div className="flex items-center flex-nowrap p-1 rounded-xl surface-muted max-w-full overflow-x-auto no-scrollbar self-start sm:self-auto">
                   {(
                     [
                       { id: 'all', label: `Pełna baza (${allQuestions.length})` },
@@ -426,7 +426,7 @@ export function KnowledgeView({
                     <button
                       key={opt.id}
                       onClick={() => setExamSourceScope(opt.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                         examSourceScope === opt.id
                           ? 'bg-[var(--surface-card)] shadow-xs text-[var(--text-primary)]'
                           : 'text-secondary hover:text-[var(--text-primary)]'
@@ -439,7 +439,7 @@ export function KnowledgeView({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="card p-5 border-t-4 border-t-sg-800 space-y-3">
+                <div className="card p-4 sm:p-5 border-t-4 border-t-sg-800 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-sg-700 dark:text-sg-500">
                       Straż Graniczna
@@ -456,14 +456,14 @@ export function KnowledgeView({
                   <div className="flex flex-wrap gap-2 pt-2">
                     <button
                       onClick={() => startExam('sg', 'exam')}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sg-800 hover:bg-sg-700 text-white text-sm font-semibold cursor-pointer transition"
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-sg-800 hover:bg-sg-700 text-white text-sm font-semibold cursor-pointer transition"
                     >
                       <Play className="w-4 h-4" /> Start SG (10 pytań)
                     </button>
                     {sgExamPool.some((q) => state.flashcards[q.id]?.needsReview) && (
                       <button
                         onClick={() => startExam('sg', 'review')}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-subtle hover:bg-[var(--surface-muted)] text-xs font-semibold cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-subtle hover:bg-[var(--surface-muted)] text-xs font-semibold cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" /> Powtórz błędne
                       </button>
@@ -471,7 +471,7 @@ export function KnowledgeView({
                   </div>
                 </div>
 
-                <div className="card p-5 border-t-4 border-t-pol-800 space-y-3">
+                <div className="card p-4 sm:p-5 border-t-4 border-t-pol-800 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-pol-800 dark:text-pol-100">
                       Policja (KSP)
@@ -489,14 +489,14 @@ export function KnowledgeView({
                   <div className="flex flex-wrap gap-2 pt-2">
                     <button
                       onClick={() => startExam('policja', 'exam')}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-pol-800 hover:bg-pol-700 text-white text-sm font-semibold cursor-pointer transition"
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-pol-800 hover:bg-pol-700 text-white text-sm font-semibold cursor-pointer transition"
                     >
                       <Play className="w-4 h-4" /> Start KSP ({Math.min(40, polExamPool.length)} pytań)
                     </button>
                     {polExamPool.some((q) => state.flashcards[q.id]?.needsReview) && (
                       <button
                         onClick={() => startExam('policja', 'review')}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-subtle hover:bg-[var(--surface-muted)] text-xs font-semibold cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-subtle hover:bg-[var(--surface-muted)] text-xs font-semibold cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" /> Powtórz błędne
                       </button>
@@ -519,17 +519,17 @@ export function KnowledgeView({
 
           {/* Active Exam */}
           {examQuestions && !finishedAttempt && (
-            <div className="card p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-subtle">
-                <div className="text-sm font-semibold">
+            <div className="card p-4 sm:p-6 space-y-4 sm:space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pb-3.5 sm:pb-4 border-b border-subtle">
+                <div className="text-sm font-semibold min-w-0">
                   Pytanie <span className="font-mono">{currentIdx + 1}</span> / {examQuestions.length}
-                  <span className="ml-2 text-xs text-muted font-normal">
+                  <span className="block sm:inline sm:ml-2 text-xs text-muted font-normal">
                     ({CATEGORY_LABELS[examQuestions[currentIdx].category]})
                   </span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3">
                   <span
-                    className={`inline-flex items-center gap-1.5 font-mono text-sm font-bold px-3 py-1 rounded-lg ${
+                    className={`inline-flex items-center gap-1.5 font-mono text-sm font-bold px-3 py-1.5 rounded-lg min-h-[40px] ${
                       timeLeft < 60
                         ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200'
                         : 'surface-muted'
@@ -539,7 +539,7 @@ export function KnowledgeView({
                   </span>
                   <button
                     onClick={() => finishExam(examQuestions, answers)}
-                    className="px-3.5 py-1.5 rounded-lg bg-sg-800 text-white text-xs font-semibold hover:bg-sg-700 cursor-pointer"
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-sg-800 text-white text-xs font-semibold hover:bg-sg-700 cursor-pointer whitespace-nowrap"
                   >
                     Zakończ test
                   </button>
@@ -558,14 +558,14 @@ export function KnowledgeView({
                     <button
                       key={oi}
                       onClick={() => setAnswers((prev) => ({ ...prev, [qId]: oi }))}
-                      className={`w-full text-left p-3.5 rounded-xl border text-sm transition cursor-pointer flex items-start gap-3 ${
+                      className={`w-full min-h-[48px] text-left p-3.5 sm:p-4 rounded-xl border text-sm transition cursor-pointer flex items-start gap-3 ${
                         selected
                           ? 'border-sg-700 bg-sg-50 dark:bg-sg-800/40 font-medium'
                           : 'border-subtle hover:bg-[var(--surface-muted)]'
                       }`}
                     >
                       <span
-                        className={`w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 ${
+                        className={`w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
                           selected
                             ? 'bg-sg-800 text-white'
                             : 'surface-muted text-secondary'
@@ -573,19 +573,19 @@ export function KnowledgeView({
                       >
                         {String.fromCharCode(65 + oi)}
                       </span>
-                      <span>{opt}</span>
+                      <span className="min-w-0 leading-snug">{opt}</span>
                     </button>
                   );
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-subtle">
-                <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-subtle">
+                <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible no-scrollbar gap-1.5 pb-1 sm:pb-0 w-full sm:w-auto max-w-full">
                   {examQuestions.map((q, idx) => (
                     <button
                       key={q.id}
                       onClick={() => setCurrentIdx(idx)}
-                      className={`w-7 h-7 rounded-md text-xs font-mono font-semibold cursor-pointer ${
+                      className={`w-9 h-9 sm:w-7 sm:h-7 rounded-md text-xs font-mono font-semibold cursor-pointer shrink-0 ${
                         idx === currentIdx
                           ? 'bg-sg-800 text-white'
                           : answers[q.id] !== undefined
@@ -597,25 +597,25 @@ export function KnowledgeView({
                     </button>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 w-full sm:w-auto shrink-0">
                   <button
                     disabled={currentIdx === 0}
                     onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-                    className="px-3.5 py-2 rounded-xl border border-subtle text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                    className="min-h-[44px] flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-subtle text-xs font-semibold disabled:opacity-40 cursor-pointer"
                   >
                     Poprzednie
                   </button>
                   {currentIdx < examQuestions.length - 1 ? (
                     <button
                       onClick={() => setCurrentIdx((i) => i + 1)}
-                      className="px-4 py-2 rounded-xl bg-sg-800 text-white text-xs font-semibold cursor-pointer"
+                      className="min-h-[44px] flex-1 sm:flex-none px-4 py-2 rounded-xl bg-sg-800 text-white text-xs font-semibold cursor-pointer"
                     >
                       Następne
                     </button>
                   ) : (
                     <button
                       onClick={() => finishExam(examQuestions, answers)}
-                      className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer"
+                      className="min-h-[44px] flex-1 sm:flex-none px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer"
                     >
                       Oddaj test
                     </button>
@@ -627,13 +627,13 @@ export function KnowledgeView({
 
           {/* Exam Results */}
           {examQuestions && finishedAttempt && (
-            <div className="space-y-5">
-              <div className="card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-4 sm:space-y-5">
+              <div className="card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-wider text-muted">
                     Wynik testu · {finishedAttempt.formation === 'sg' ? 'Straż Graniczna' : 'Policja (KSP)'}
                   </div>
-                  <div className="font-mono text-3xl font-bold mt-1">
+                  <div className="font-mono text-2xl sm:text-3xl font-bold mt-1">
                     {finishedAttempt.score} / {finishedAttempt.total} pkt (
                     {Math.round((finishedAttempt.score / finishedAttempt.total) * 100)}%)
                   </div>
@@ -655,10 +655,10 @@ export function KnowledgeView({
                     )}
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 w-full sm:w-auto">
                   <button
                     onClick={() => startExam(finishedAttempt.formation, 'exam')}
-                    className="px-4 py-2 rounded-xl bg-sg-800 text-white text-sm font-semibold cursor-pointer"
+                    className="min-h-[44px] flex-1 sm:flex-none px-4 py-2 rounded-xl bg-sg-800 text-white text-sm font-semibold cursor-pointer"
                   >
                     Nowa próba
                   </button>
@@ -667,7 +667,7 @@ export function KnowledgeView({
                       setExamQuestions(null);
                       setFinishedAttempt(null);
                     }}
-                    className="px-4 py-2 rounded-xl border border-subtle text-sm font-semibold cursor-pointer"
+                    className="min-h-[44px] flex-1 sm:flex-none px-4 py-2 rounded-xl border border-subtle text-sm font-semibold cursor-pointer"
                   >
                     Wróć
                   </button>
@@ -777,7 +777,7 @@ export function KnowledgeView({
               )}
             </div>
 
-            <div className="flex items-center p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto">
+            <div className="flex items-center flex-nowrap p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto no-scrollbar">
               {(
                 [
                   { id: 'all', label: 'Wszystkie' },
@@ -792,7 +792,7 @@ export function KnowledgeView({
                 <button
                   key={src.id}
                   onClick={() => setSourceFilter(src.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     sourceFilter === src.id
                       ? 'bg-[var(--surface-card)] shadow-xs text-[var(--text-primary)]'
                       : 'text-secondary hover:text-[var(--text-primary)]'
@@ -804,10 +804,10 @@ export function KnowledgeView({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-nowrap overflow-x-auto max-w-full no-scrollbar gap-2 pb-1">
             <button
               onClick={() => setCategoryFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                 categoryFilter === 'all' ? 'bg-sg-800 text-white' : 'surface-muted text-secondary'
               }`}
             >
@@ -815,7 +815,7 @@ export function KnowledgeView({
             </button>
             <button
               onClick={() => setCategoryFilter('review')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                 categoryFilter === 'review' ? 'bg-amber-600 text-white' : 'surface-muted text-secondary'
               }`}
             >
@@ -825,7 +825,7 @@ export function KnowledgeView({
               <button
                 key={cat}
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                   categoryFilter === cat ? 'bg-sg-800 text-white' : 'surface-muted text-secondary'
                 }`}
               >
@@ -864,7 +864,7 @@ export function KnowledgeView({
               const card = studyPool[safeIdx];
               const srcGroup = getQuestionSourceGroup(card);
               return (
-                <div className="card p-6 space-y-5 max-w-3xl">
+                <div className="card p-4 sm:p-6 space-y-4 sm:space-y-5 max-w-3xl">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                     <div className="flex flex-wrap items-center gap-2">
                       <span>{CATEGORY_LABELS[card.category]}</span>
@@ -878,12 +878,12 @@ export function KnowledgeView({
                       {safeIdx + 1} / {studyPool.length}
                     </span>
                   </div>
-                  <h2 className="text-lg font-bold leading-snug">{card.question}</h2>
+                  <h2 className="text-base sm:text-lg font-bold leading-snug">{card.question}</h2>
                   <ul className="space-y-1.5 text-sm text-secondary">
                     {card.options.map((opt, idx) => (
                       <li
                         key={idx}
-                        className={`px-3 py-2 rounded-lg ${
+                        className={`px-3 py-2.5 rounded-lg ${
                           revealed && idx === card.correctIndex
                             ? 'bg-sg-100 text-sg-900 dark:bg-sg-600/35 dark:text-sg-100 font-semibold'
                             : 'surface-muted'
@@ -895,7 +895,7 @@ export function KnowledgeView({
                   </ul>
 
                   {revealed ? (
-                    <div className="p-4 rounded-xl bg-sg-50 dark:bg-sg-800/25 border border-sg-500/30 text-sm space-y-1">
+                    <div className="p-3.5 sm:p-4 rounded-xl bg-sg-50 dark:bg-sg-800/25 border border-sg-500/30 text-sm space-y-1">
                       <div className="font-semibold text-sg-800 dark:text-sg-100">
                         Odpowiedź: {card.options[card.correctIndex]}
                       </div>
@@ -905,21 +905,21 @@ export function KnowledgeView({
                   ) : (
                     <button
                       onClick={() => setRevealed(true)}
-                      className="px-4 py-2.5 rounded-xl bg-sg-800 text-white text-sm font-semibold cursor-pointer"
+                      className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-sg-800 text-white text-sm font-semibold cursor-pointer"
                     >
                       Pokaż odpowiedź i wyjaśnienie
                     </button>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-subtle">
-                    <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pt-3 border-t border-subtle">
+                    <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                       <button
                         onClick={() => {
                           onUpdateFlashcard(card.id, false);
                           setRevealed(false);
                           setStudyIndex((i) => (i + 1) % studyPool.length);
                         }}
-                        className="px-3.5 py-2 rounded-xl border border-amber-500/50 text-amber-600 text-xs font-semibold cursor-pointer"
+                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-amber-500/50 text-amber-600 text-xs font-semibold cursor-pointer inline-flex items-center justify-center"
                       >
                         Powtórz później
                       </button>
@@ -929,18 +929,18 @@ export function KnowledgeView({
                           setRevealed(false);
                           setStudyIndex((i) => (i + 1) % studyPool.length);
                         }}
-                        className="px-3.5 py-2 rounded-xl bg-sg-600 text-white text-xs font-semibold cursor-pointer"
+                        className="min-h-[44px] px-3.5 py-2 rounded-xl bg-sg-600 text-white text-xs font-semibold cursor-pointer inline-flex items-center justify-center"
                       >
                         Znam! Następna
                       </button>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
                       <button
                         onClick={() => {
                           setRevealed(false);
                           setStudyIndex((i) => (i - 1 + studyPool.length) % studyPool.length);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-subtle text-xs font-semibold text-secondary hover:bg-[var(--surface-muted)] cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-subtle text-xs font-semibold text-secondary hover:bg-[var(--surface-muted)] cursor-pointer"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" /> Poprzednia
                       </button>
@@ -949,7 +949,7 @@ export function KnowledgeView({
                           setRevealed(false);
                           setStudyIndex((i) => (i + 1) % studyPool.length);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-subtle text-xs font-semibold text-secondary hover:bg-[var(--surface-muted)] cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-subtle text-xs font-semibold text-secondary hover:bg-[var(--surface-muted)] cursor-pointer"
                       >
                         Następna <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -965,13 +965,13 @@ export function KnowledgeView({
       {/* WŁASNE PYTANIA / IMPORT */}
       {subTab === 'manage' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <form onSubmit={handleAddQuestion} className="card p-5 space-y-3">
+          <form onSubmit={handleAddQuestion} className="card p-4 sm:p-5 space-y-3">
             <h2 className="font-bold text-base">Dodaj własne pytanie (np. aktualia 2027 / Szczytno)</h2>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <select
                 value={newQForm.formation}
                 onChange={(e) => setNewQForm({ ...newQForm, formation: e.target.value as 'sg' | 'policja' | 'both' })}
-                className="px-3 py-2 rounded-lg border border-subtle bg-transparent text-sm"
+                className="min-h-[44px] w-full px-3 py-2 rounded-lg border border-subtle bg-transparent text-sm"
               >
                 <option value="sg">Straż Graniczna</option>
                 <option value="policja">Policja (KSP)</option>
@@ -980,7 +980,7 @@ export function KnowledgeView({
               <select
                 value={newQForm.category}
                 onChange={(e) => setNewQForm({ ...newQForm, category: e.target.value as QuestionCategory })}
-                className="px-3 py-2 rounded-lg border border-subtle bg-transparent text-sm"
+                className="min-h-[44px] w-full px-3 py-2 rounded-lg border border-subtle bg-transparent text-sm"
               >
                 {(Object.keys(CATEGORY_LABELS) as QuestionCategory[]).map((cat) => (
                   <option key={cat} value={cat}>
@@ -998,10 +998,11 @@ export function KnowledgeView({
               className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent text-sm"
             />
             {(['opt0', 'opt1', 'opt2', 'opt3'] as const).map((k, idx) => (
-              <div key={k} className="flex items-center gap-2">
+              <div key={k} className="flex items-center gap-2.5">
                 <input
                   type="radio"
                   name="correctIdx"
+                  className="w-5 h-5 shrink-0 accent-sg-800"
                   checked={newQForm.correctIndex === idx}
                   onChange={() => setNewQForm({ ...newQForm, correctIndex: idx as 0 | 1 | 2 | 3 })}
                 />
@@ -1011,7 +1012,7 @@ export function KnowledgeView({
                   placeholder={`Odpowiedź ${String.fromCharCode(65 + idx)}`}
                   value={newQForm[k]}
                   onChange={(e) => setNewQForm({ ...newQForm, [k]: e.target.value })}
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-subtle bg-transparent text-sm"
+                  className="flex-1 min-h-[44px] min-w-0 px-3 py-2 rounded-lg border border-subtle bg-transparent text-sm"
                 />
               </div>
             ))}
@@ -1020,11 +1021,11 @@ export function KnowledgeView({
               placeholder="Krótkie wyjaśnienie / podstawa prawna"
               value={newQForm.explanation}
               onChange={(e) => setNewQForm({ ...newQForm, explanation: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent text-sm"
+              className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-subtle bg-transparent text-sm"
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sg-800 text-white text-sm font-semibold cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-sg-800 text-white text-sm font-semibold cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Dodaj pytanie
             </button>
