@@ -1,3 +1,5 @@
+import type { SalaryFormState } from '../data/salaryTables';
+
 export type Formation = 'sg' | 'policja' | 'both';
 export type SingleFormation = 'sg' | 'policja';
 export type TargetPlan = '2027-03-08' | '2027-06-28';
@@ -12,6 +14,7 @@ export type NavTab =
   | 'fitness'
   | 'guides'
   | 'studies'
+  | 'salary'
   | 'timeline'
   | 'calendar'
   | 'settings';
@@ -225,4 +228,5 @@ export interface AppState {
   examBagChecked?: Record<string, boolean>;
   interviewRatings?: Record<string, 'confident' | 'practice'>;
   studiesChecked?: Record<string, boolean>;
+  salaryForm?: SalaryFormState;
 }

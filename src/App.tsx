@@ -33,6 +33,8 @@ import { GuidesAndDocsView } from './views/GuidesAndDocsView';
 import { KnowledgeView } from './views/KnowledgeView';
 import { SettingsView } from './views/SettingsView';
 import { buildStudyCalendarEvents, type StudyProgram } from './data/studiesData';
+import { DEFAULT_SALARY_FORM, type SalaryFormState } from './data/salaryTables';
+import { SalaryView } from './views/SalaryView';
 import { StudiesView } from './views/StudiesView';
 import { TimelineView } from './views/TimelineView';
 
@@ -250,6 +252,9 @@ export function App() {
       };
     });
 
+  const updateSalaryForm = (salaryForm: SalaryFormState) =>
+    setState((prev) => ({ ...prev, salaryForm }));
+
   const addStudyProgramToCalendar = (program: StudyProgram): number => {
     const res = buildStudyCalendarEvents(program, state.calendarEvents);
     if (res.addedCount > 0) {
@@ -375,6 +380,12 @@ export function App() {
           studiesChecked={state.studiesChecked ?? {}}
           onToggleStudyItem={toggleStudyItem}
           onAddProgramToCalendar={addStudyProgramToCalendar}
+        />
+      )}
+      {activeTab === 'salary' && (
+        <SalaryView
+          form={state.salaryForm ?? DEFAULT_SALARY_FORM}
+          onChange={updateSalaryForm}
         />
       )}
       {activeTab === 'timeline' && (

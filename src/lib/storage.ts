@@ -53,6 +53,13 @@ function mergeOptionalV2Fields(parsed: Partial<AppState>, fallback: AppState): P
     ? (parsed.studiesChecked as Record<string, boolean>)
     : fallback.studiesChecked;
 
+  const salaryForm =
+    isPlainObject(parsed.salaryForm) &&
+    isPlainObject(parsed.salaryForm.sg) &&
+    isPlainObject(parsed.salaryForm.pol)
+      ? (parsed.salaryForm as AppState['salaryForm'])
+      : fallback.salaryForm;
+
   return {
     ...(studyLog !== undefined ? { studyLog } : {}),
     ...(rankingProfile !== undefined ? { rankingProfile } : {}),
@@ -61,6 +68,7 @@ function mergeOptionalV2Fields(parsed: Partial<AppState>, fallback: AppState): P
     ...(examBagChecked !== undefined ? { examBagChecked } : {}),
     ...(interviewRatings !== undefined ? { interviewRatings } : {}),
     ...(studiesChecked !== undefined ? { studiesChecked } : {}),
+    ...(salaryForm !== undefined ? { salaryForm } : {}),
   };
 }
 
