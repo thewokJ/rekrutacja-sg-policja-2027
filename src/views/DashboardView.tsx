@@ -7,7 +7,9 @@ import {
   Circle,
   Dumbbell,
   FileCheck2,
+  RotateCcw,
   Shield,
+  Sparkles,
 } from 'lucide-react';
 import { KSP_UNIT_INFO, SG_UNITS } from '../data/units';
 import { scorePolicjaFitness, scoreSgFitness } from '../lib/fitnessScoring';
@@ -16,6 +18,7 @@ import {
   daysUntil,
   formatDatePl,
   formatShortDatePl,
+  getOverdueMilestones,
 } from '../lib/scheduleGenerator';
 import type { AppState, NavTab } from '../types/app';
 
@@ -24,6 +27,10 @@ interface DashboardViewProps {
   onNavigate: (tab: NavTab) => void;
   onToggleMilestone: (id: string) => void;
   onSwitchPlan: (plan: '2027-03-08' | '2027-06-28') => void;
+  onRescheduleOverdue: () => void;
+  rescheduleNotice: { changedCount: number; suggestPlanB: boolean } | null;
+  onUndoReschedule: () => void;
+  onShiftToPlanB: () => void;
 }
 
 export function DashboardView({
@@ -31,6 +38,10 @@ export function DashboardView({
   onNavigate,
   onToggleMilestone,
   onSwitchPlan,
+  onRescheduleOverdue,
+  rescheduleNotice,
+  onUndoReschedule,
+  onShiftToPlanB,
 }: DashboardViewProps) {
   const { profile, documents, milestones, quizAttempts, sgInputs, polInputs } = state;
 
@@ -70,6 +81,7 @@ export function DashboardView({
     .filter((m) => !m.done)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 5);
+  const overdueCount = getOverdueMilestones(milestones).length;
 
   const primarySg = SG_UNITS[profile.primarySgUnit];
 
@@ -256,15 +268,55 @@ export function DashboardView({
       {/* Main Split: Next Steps + Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <section className="card p-4 sm:p-5 lg:col-span-2">
-          <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4">
             <h2 className="font-bold text-base">Najbliższe kroki</h2>
-            <button
-              onClick={() => onNavigate('timeline')}
-              className="min-h-[40px] px-1 text-xs font-semibold text-sg-700 dark:text-sg-500 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
-            >
-              Cały terminarz <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-2">
+              {overdueCount > 0 && (
+                <button
+                  onClick={onRescheduleOverdue}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-500 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" /> Przelicz zaległe ({overdueCount})
+                </button>
+              )}
+              <button
+                onClick={() => onNavigate('timeline')}
+                className="min-h-[40px] px-1 text-xs font-semibold text-sg-700 dark:text-sg-500 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                Cały terminarz <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
+          {rescheduleNotice && (
+            <div className="mb-3 p-3 rounded-xl bg-sg-50 dark:bg-sg-800/30 border border-sg-500/35 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="font-semibold text-sg-800 dark:text-sg-100">
+                  Przeliczono {rescheduleNotice.changedCount} zaległych terminów.
+                </span>
+                {rescheduleNotice.suggestPlanB && (
+                  <span className="text-secondary">
+                    {' '}Mało czasu przed 8 marca — rozważ Plan B (28 czerwca).
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {rescheduleNotice.suggestPlanB && (
+                  <button
+                    onClick={onShiftToPlanB}
+                    className="px-2.5 py-1.5 rounded-lg bg-amber-600 text-white font-semibold cursor-pointer"
+                  >
+                    Plan B
+                  </button>
+                )}
+                <button
+                  onClick={onUndoReschedule}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-subtle font-semibold cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" /> Cofnij
+                </button>
+              </div>
+            </div>
+          )}
           {upcomingMilestones.length === 0 ? (
             <div className="text-sm text-secondary py-6 text-center">
               Wszystkie kamienie milowe w tym widoku są ukończone!

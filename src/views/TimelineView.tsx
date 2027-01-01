@@ -4,9 +4,11 @@ import {
   CheckCircle2,
   Circle,
   Plus,
+  RotateCcw,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
-import { daysUntil, formatDatePl } from '../lib/scheduleGenerator';
+import { daysUntil, formatDatePl, getOverdueMilestones } from '../lib/scheduleGenerator';
 import type { AppState, EventCategory, MilestoneItem } from '../types/app';
 
 interface TimelineViewProps {
@@ -16,6 +18,9 @@ interface TimelineViewProps {
   onDeleteMilestone: (id: string) => void;
   onUpdateMilestoneDate: (id: string, date: string) => void;
   onShiftToPlanB: () => void;
+  onRescheduleOverdue: () => void;
+  rescheduleNotice: { changedCount: number; suggestPlanB: boolean } | null;
+  onUndoReschedule: () => void;
 }
 
 const CAT_LABELS: Record<EventCategory, string> = {
@@ -33,6 +38,9 @@ export function TimelineView({
   onDeleteMilestone,
   onUpdateMilestoneDate,
   onShiftToPlanB,
+  onRescheduleOverdue,
+  rescheduleNotice,
+  onUndoReschedule,
 }: TimelineViewProps) {
   const [planFilter, setPlanFilter] = useState<'all' | '2027-03-08' | '2027-06-28' | 'policja'>('all');
   const [showNew, setShowNew] = useState(false);
@@ -71,6 +79,7 @@ export function TimelineView({
   };
 
   const unfinishedPlanACount = state.milestones.filter((m) => m.plan === '2027-03-08' && !m.done).length;
+  const overdueCount = getOverdueMilestones(state.milestones).length;
 
   return (
     <div className="space-y-6">
@@ -83,6 +92,15 @@ export function TimelineView({
           </p>
         </div>
         <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full sm:w-auto">
+          {overdueCount > 0 && (
+            <button
+              onClick={onRescheduleOverdue}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-500 text-xs font-semibold hover:opacity-90 cursor-pointer"
+              title="Równomiernie rozkłada zaległe kroki między jutro a datę celu (z pominięciem weekendów dla dokumentów i formalności)"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" /> Przelicz zaległe ({overdueCount})
+            </button>
+          )}
           {unfinishedPlanACount > 0 && (
             <button
               onClick={onShiftToPlanB}
@@ -100,6 +118,40 @@ export function TimelineView({
           </button>
         </div>
       </div>
+
+      {rescheduleNotice && (
+        <div className="p-3.5 rounded-xl bg-sg-50 dark:bg-sg-800/30 border border-sg-500/35 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="font-semibold text-sg-800 dark:text-sg-100">
+              Przeliczono {rescheduleNotice.changedCount} zaległych terminów
+            </span>{' '}
+            <span className="text-secondary">
+              (równomiernie do daty celu, weekendy pominięte dla dokumentów i formalności).
+            </span>
+            {rescheduleNotice.suggestPlanB && (
+              <span className="block mt-1 font-medium text-amber-600 dark:text-amber-500">
+                Mało czasu przed 8 marca — rozważ przeniesienie na Plan B (28 czerwca).
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {rescheduleNotice.suggestPlanB && (
+              <button
+                onClick={onShiftToPlanB}
+                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold cursor-pointer"
+              >
+                Przenieś na Plan B
+              </button>
+            )}
+            <button
+              onClick={onUndoReschedule}
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-subtle text-xs font-semibold cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Cofnij
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto max-w-full no-scrollbar pb-0.5">

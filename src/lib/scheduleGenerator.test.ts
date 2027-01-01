@@ -3,7 +3,10 @@ import {
   addDaysIso,
   calculateDocumentsProgress,
   daysUntil,
+  isWeekendIso,
+  rescheduleOverdueMilestones,
   shiftUnfinishedPlanAToPlanB,
+  snapOffWeekend,
 } from './scheduleGenerator';
 import type { DocumentItem, MilestoneItem } from '../types/app';
 
@@ -58,5 +61,111 @@ describe('scheduleGenerator', () => {
     expect(calculateDocumentsProgress(docs, 'sg').total).toBe(2);
     expect(calculateDocumentsProgress(docs, 'sg').percent).toBe(50);
     expect(calculateDocumentsProgress(docs, 'both').total).toBe(3);
+  });
+
+  it('snaps weekend dates forward to Monday (or Friday when exceeding ceiling)', () => {
+    // 2027-01-09 is Saturday, 2027-01-10 is Sunday
+    expect(isWeekendIso('2027-01-09')).toBe(true);
+    expect(isWeekendIso('2027-01-10')).toBe(true);
+    expect(isWeekendIso('2027-01-11')).toBe(false);
+    expect(snapOffWeekend('2027-01-09')).toBe('2027-01-11');
+    expect(snapOffWeekend('2027-01-10')).toBe('2027-01-11');
+    expect(snapOffWeekend('2027-03-06', '2027-03-07')).toBe('2027-03-05'); // Sat before Sun ceiling -> Fri
+  });
+
+  it('reschedules overdue milestones evenly, preserves order, skips weekends for docs, never moves rekrutacja', () => {
+    const items: MilestoneItem[] = [
+      {
+        id: 'doc-1',
+        plan: '2027-03-08',
+        formation: 'sg',
+        date: '2027-01-08',
+        title: 'Skompletuj teczkę',
+        description: '',
+        category: 'dokumenty',
+        priority: 'high',
+        done: false,
+        phase: 'F1',
+      },
+      {
+        id: 'fit-1',
+        plan: '2027-03-08',
+        formation: 'sg',
+        date: '2027-01-10',
+        title: 'Test bazowy',
+        description: '',
+        category: 'sprawnosc',
+        priority: 'medium',
+        done: false,
+        phase: 'F1',
+      },
+      {
+        id: 'rec-1',
+        plan: '2027-03-08',
+        formation: 'sg',
+        date: '2027-01-05', // even if in past, recruitment date must never move
+        title: 'Oficjalny nabór',
+        description: '',
+        category: 'rekrutacja',
+        priority: 'high',
+        done: false,
+        phase: 'F4',
+      },
+    ];
+    // today = 2027-01-15 -> tomorrow = 2027-01-16 (Saturday!)
+    const res = rescheduleOverdueMilestones(items, '2027-01-15');
+    expect(res.changedCount).toBe(2);
+    expect(res.suggestPlanB).toBe(false);
+    // doc-1 lands on Saturday 2027-01-16 -> snapped to Monday 2027-01-18
+    expect(res.milestones[0].date).toBe('2027-01-18');
+    expect(isWeekendIso(res.milestones[0].date)).toBe(false);
+    // fit-1 distributed to ceiling 2027-03-07
+    expect(res.milestones[1].date).toBe('2027-03-07');
+    // recruitment date untouched
+    expect(res.milestones[2].date).toBe('2027-01-05');
+  });
+
+  it('flags suggestPlanB when very few days remain before March 8', () => {
+    const items: MilestoneItem[] = [
+      {
+        id: 'a1',
+        plan: '2027-03-08',
+        formation: 'sg',
+        date: '2027-01-08',
+        title: 'A1',
+        description: '',
+        category: 'dokumenty',
+        priority: 'high',
+        done: false,
+        phase: 'F1',
+      },
+      {
+        id: 'a2',
+        plan: '2027-03-08',
+        formation: 'sg',
+        date: '2027-01-15',
+        title: 'A2',
+        description: '',
+        category: 'wiedza',
+        priority: 'medium',
+        done: false,
+        phase: 'F2',
+      },
+      {
+        id: 'a3',
+        plan: '2027-03-08',
+        formation: 'sg',
+        date: '2027-02-01',
+        title: 'A3',
+        description: '',
+        category: 'sprawnosc',
+        priority: 'medium',
+        done: false,
+        phase: 'F3',
+      },
+    ];
+    const res = rescheduleOverdueMilestones(items, '2027-03-04');
+    expect(res.suggestPlanB).toBe(true);
+    expect(res.changedCount).toBe(3);
   });
 });

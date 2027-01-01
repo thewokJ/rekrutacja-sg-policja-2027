@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Layout } from './components/Layout';
 import { createDefaultState } from './data/defaultPlans';
-import { shiftUnfinishedPlanAToPlanB, syncMilestonesToEvents } from './lib/scheduleGenerator';
+import {
+  rescheduleOverdueMilestones,
+  shiftUnfinishedPlanAToPlanB,
+  syncMilestonesToEvents,
+} from './lib/scheduleGenerator';
 import { loadState, saveState } from './lib/storage';
 import type {
   AppState,
@@ -26,6 +30,11 @@ import { TimelineView } from './views/TimelineView';
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [state, setState] = useState<AppState>(() => loadState(createDefaultState()));
+  const [previousMilestones, setPreviousMilestones] = useState<MilestoneItem[] | null>(null);
+  const [rescheduleNotice, setRescheduleNotice] = useState<{
+    changedCount: number;
+    suggestPlanB: boolean;
+  } | null>(null);
 
   useEffect(() => {
     saveState(state);
@@ -93,6 +102,33 @@ export function App() {
         calendarEvents: syncMilestonesToEvents(milestones, prev.calendarEvents),
       };
     });
+
+  const handleRescheduleOverdue = () => {
+    const result = rescheduleOverdueMilestones(state.milestones);
+    if (result.changedCount === 0) return;
+    setPreviousMilestones(state.milestones);
+    setRescheduleNotice({
+      changedCount: result.changedCount,
+      suggestPlanB: result.suggestPlanB,
+    });
+    setState((prev) => ({
+      ...prev,
+      milestones: result.milestones,
+      calendarEvents: syncMilestonesToEvents(result.milestones, prev.calendarEvents),
+    }));
+  };
+
+  const handleUndoReschedule = () => {
+    if (!previousMilestones) return;
+    const restored = previousMilestones;
+    setPreviousMilestones(null);
+    setRescheduleNotice(null);
+    setState((prev) => ({
+      ...prev,
+      milestones: restored,
+      calendarEvents: syncMilestonesToEvents(restored, prev.calendarEvents),
+    }));
+  };
 
   const addEvent = (ev: CalendarEvent) =>
     setState((prev) => ({ ...prev, calendarEvents: [...prev.calendarEvents, ev] }));
@@ -197,6 +233,10 @@ export function App() {
           onNavigate={setActiveTab}
           onToggleMilestone={toggleMilestone}
           onSwitchPlan={(targetPlan) => updateProfile({ targetPlan })}
+          onRescheduleOverdue={handleRescheduleOverdue}
+          rescheduleNotice={rescheduleNotice}
+          onUndoReschedule={handleUndoReschedule}
+          onShiftToPlanB={shiftToPlanB}
         />
       )}
       {activeTab === 'knowledge' && (
@@ -236,6 +276,9 @@ export function App() {
           onDeleteMilestone={deleteMilestone}
           onUpdateMilestoneDate={updateMilestoneDate}
           onShiftToPlanB={shiftToPlanB}
+          onRescheduleOverdue={handleRescheduleOverdue}
+          rescheduleNotice={rescheduleNotice}
+          onUndoReschedule={handleUndoReschedule}
         />
       )}
       {activeTab === 'calendar' && (
