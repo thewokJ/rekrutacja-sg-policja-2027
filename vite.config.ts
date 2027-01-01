@@ -18,8 +18,8 @@ export default defineConfig({
         short_name: 'Rekrutacja 2027',
         description:
           'Asystent przygotowań do rekrutacji do Straży Granicznej (NwOSG, MOSG, POSG) oraz Policji (KSP) — testy wiedzy, sprawność fizyczna, dokumenty, terminarz i kalendarz.',
-        theme_color: '#1B4332',
-        background_color: '#F6F7F4',
+        theme_color: '#0C1210',
+        background_color: '#0C1210',
         display: 'standalone',
         orientation: 'portrait-primary',
         lang: 'pl',
