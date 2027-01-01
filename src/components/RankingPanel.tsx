@@ -166,39 +166,59 @@ export function RankingPanel({
               <h4 className="font-bold text-sm">Twoje dane (SG)</h4>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="sg-know-range" className="font-semibold text-secondary">
-                    Test wiedzy SG (0–{SG_POINTS_CONFIG.knowledgeMax} pkt)
-                  </label>
-                  <span className="font-bold tabular-nums">{rankingProfile.sg.knowledgeScore} pkt</span>
+                <label htmlFor="sg-know-input" className="text-xs font-semibold text-secondary block">
+                  Test wiedzy SG (0–{SG_POINTS_CONFIG.knowledgeMax} pkt)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="sg-know-input"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={SG_POINTS_CONFIG.knowledgeMax}
+                    value={rankingProfile.sg.knowledgeScore}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      const n = raw === '' ? 0 : Number(raw);
+                      if (!Number.isFinite(n)) return;
+                      updateSg({
+                        knowledgeScore: Math.max(0, Math.min(SG_POINTS_CONFIG.knowledgeMax, Math.round(n))),
+                      });
+                    }}
+                    className="w-full min-h-[44px] rounded-xl border border-subtle bg-[var(--surface-card)] px-3 text-sm font-mono font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-sg-500/50"
+                  />
+                  <span className="text-xs font-semibold text-muted whitespace-nowrap shrink-0">
+                    / {SG_POINTS_CONFIG.knowledgeMax} pkt
+                  </span>
                 </div>
-                <input
-                  id="sg-know-range"
-                  type="range"
-                  min={0}
-                  max={SG_POINTS_CONFIG.knowledgeMax}
-                  value={rankingProfile.sg.knowledgeScore}
-                  onChange={(e) => updateSg({ knowledgeScore: Number(e.target.value) })}
-                  className="w-full accent-sg-600 min-h-[32px] cursor-pointer"
-                />
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="sg-int-range" className="font-semibold text-secondary">
-                    Rozmowa kwalifikacyjna (szac. 0–{SG_POINTS_CONFIG.interviewMax} pkt)
-                  </label>
-                  <span className="font-bold tabular-nums">{rankingProfile.sg.interviewEstimate} pkt</span>
+                <label htmlFor="sg-int-input" className="text-xs font-semibold text-secondary block">
+                  Rozmowa kwalifikacyjna (szac. 0–{SG_POINTS_CONFIG.interviewMax} pkt)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="sg-int-input"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={SG_POINTS_CONFIG.interviewMax}
+                    value={rankingProfile.sg.interviewEstimate}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      const n = raw === '' ? 0 : Number(raw);
+                      if (!Number.isFinite(n)) return;
+                      updateSg({
+                        interviewEstimate: Math.max(0, Math.min(SG_POINTS_CONFIG.interviewMax, Math.round(n))),
+                      });
+                    }}
+                    className="w-full min-h-[44px] rounded-xl border border-subtle bg-[var(--surface-card)] px-3 text-sm font-mono font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-sg-500/50"
+                  />
+                  <span className="text-xs font-semibold text-muted whitespace-nowrap shrink-0">
+                    / {SG_POINTS_CONFIG.interviewMax} pkt
+                  </span>
                 </div>
-                <input
-                  id="sg-int-range"
-                  type="range"
-                  min={0}
-                  max={SG_POINTS_CONFIG.interviewMax}
-                  value={rankingProfile.sg.interviewEstimate}
-                  onChange={(e) => updateSg({ interviewEstimate: Number(e.target.value) })}
-                  className="w-full accent-sg-600 min-h-[32px] cursor-pointer"
-                />
               </div>
 
               <div className="flex items-center justify-between rounded-xl px-3.5 py-2.5 surface-muted border border-subtle text-xs">
@@ -367,21 +387,31 @@ export function RankingPanel({
               <h4 className="font-bold text-sm">Twoje dane (Policja / KSP)</h4>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="pol-know-range" className="font-semibold text-secondary">
-                    Test wiedzy Policji (0–{POLICJA_POINTS_CONFIG.knowledgeMax} pkt)
-                  </label>
-                  <span className="font-bold tabular-nums">{rankingProfile.pol.knowledgeScore} pkt</span>
+                <label htmlFor="pol-know-input" className="text-xs font-semibold text-secondary block">
+                  Test wiedzy Policji (0–{POLICJA_POINTS_CONFIG.knowledgeMax} pkt)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="pol-know-input"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={POLICJA_POINTS_CONFIG.knowledgeMax}
+                    value={rankingProfile.pol.knowledgeScore}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      const n = raw === '' ? 0 : Number(raw);
+                      if (!Number.isFinite(n)) return;
+                      updatePol({
+                        knowledgeScore: Math.max(0, Math.min(POLICJA_POINTS_CONFIG.knowledgeMax, Math.round(n))),
+                      });
+                    }}
+                    className="w-full min-h-[44px] rounded-xl border border-subtle bg-[var(--surface-card)] px-3 text-sm font-mono font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-pol-700/50"
+                  />
+                  <span className="text-xs font-semibold text-muted whitespace-nowrap shrink-0">
+                    / {POLICJA_POINTS_CONFIG.knowledgeMax} pkt
+                  </span>
                 </div>
-                <input
-                  id="pol-know-range"
-                  type="range"
-                  min={0}
-                  max={POLICJA_POINTS_CONFIG.knowledgeMax}
-                  value={rankingProfile.pol.knowledgeScore}
-                  onChange={(e) => updatePol({ knowledgeScore: Number(e.target.value) })}
-                  className="w-full accent-pol-700 min-h-[32px] cursor-pointer"
-                />
               </div>
 
               <div className="space-y-1.5">
