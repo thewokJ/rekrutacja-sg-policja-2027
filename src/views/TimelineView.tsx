@@ -5,10 +5,9 @@ import {
   Circle,
   Plus,
   RotateCcw,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
-import { daysUntil, formatDatePl, getOverdueMilestones } from '../lib/scheduleGenerator';
+import { daysUntil, formatDatePl } from '../lib/scheduleGenerator';
 import type { AppState, EventCategory, MilestoneItem } from '../types/app';
 
 interface TimelineViewProps {
@@ -18,7 +17,6 @@ interface TimelineViewProps {
   onDeleteMilestone: (id: string) => void;
   onUpdateMilestoneDate: (id: string, date: string) => void;
   onShiftToPlanB: () => void;
-  onRescheduleOverdue: () => void;
   rescheduleNotice: { changedCount: number; suggestPlanB: boolean } | null;
   onUndoReschedule: () => void;
 }
@@ -38,7 +36,6 @@ export function TimelineView({
   onDeleteMilestone,
   onUpdateMilestoneDate,
   onShiftToPlanB,
-  onRescheduleOverdue,
   rescheduleNotice,
   onUndoReschedule,
 }: TimelineViewProps) {
@@ -79,7 +76,6 @@ export function TimelineView({
   };
 
   const unfinishedPlanACount = state.milestones.filter((m) => m.plan === '2027-03-08' && !m.done).length;
-  const overdueCount = getOverdueMilestones(state.milestones).length;
 
   return (
     <div className="space-y-6">
@@ -92,15 +88,6 @@ export function TimelineView({
           </p>
         </div>
         <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full sm:w-auto">
-          {overdueCount > 0 && (
-            <button
-              onClick={onRescheduleOverdue}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-500 text-xs font-semibold hover:opacity-90 cursor-pointer"
-              title="Równomiernie rozkłada zaległe kroki między jutro a datę celu (z pominięciem weekendów dla dokumentów i formalności)"
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" /> Przelicz zaległe ({overdueCount})
-            </button>
-          )}
           {unfinishedPlanACount > 0 && (
             <button
               onClick={onShiftToPlanB}
@@ -123,7 +110,7 @@ export function TimelineView({
         <div className="p-3.5 rounded-xl bg-sg-50 dark:bg-sg-800/30 border border-sg-500/35 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <span className="font-semibold text-sg-800 dark:text-sg-100">
-              Przeliczono {rescheduleNotice.changedCount} zaległych terminów
+              Automatycznie przełożono {rescheduleNotice.changedCount} zaległych terminów
             </span>{' '}
             <span className="text-secondary">
               (równomiernie do daty celu, weekendy pominięte dla dokumentów i formalności).

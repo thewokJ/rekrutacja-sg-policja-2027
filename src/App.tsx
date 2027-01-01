@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Layout } from './components/Layout';
 import { createDefaultState } from './data/defaultPlans';
 import { SG_TRIAL_META } from './data/fitnessNorms';
@@ -43,6 +43,26 @@ export function App() {
     changedCount: number;
     suggestPlanB: boolean;
   } | null>(null);
+  const didAutoRescheduleRef = useRef(false);
+
+  // Automatically reschedule overdue unfinished non-recruitment milestones on open
+  useEffect(() => {
+    if (didAutoRescheduleRef.current) return;
+    didAutoRescheduleRef.current = true;
+    const result = rescheduleOverdueMilestones(state.milestones);
+    if (result.changedCount === 0) return;
+    setPreviousMilestones(state.milestones);
+    setRescheduleNotice({
+      changedCount: result.changedCount,
+      suggestPlanB: result.suggestPlanB,
+    });
+    setState((prev) => ({
+      ...prev,
+      milestones: result.milestones,
+      calendarEvents: syncMilestonesToEvents(result.milestones, prev.calendarEvents),
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     saveState(state);
@@ -110,21 +130,6 @@ export function App() {
         calendarEvents: syncMilestonesToEvents(milestones, prev.calendarEvents),
       };
     });
-
-  const handleRescheduleOverdue = () => {
-    const result = rescheduleOverdueMilestones(state.milestones);
-    if (result.changedCount === 0) return;
-    setPreviousMilestones(state.milestones);
-    setRescheduleNotice({
-      changedCount: result.changedCount,
-      suggestPlanB: result.suggestPlanB,
-    });
-    setState((prev) => ({
-      ...prev,
-      milestones: result.milestones,
-      calendarEvents: syncMilestonesToEvents(result.milestones, prev.calendarEvents),
-    }));
-  };
 
   const handleUndoReschedule = () => {
     if (!previousMilestones) return;
@@ -302,7 +307,6 @@ export function App() {
           onNavigate={setActiveTab}
           onToggleMilestone={toggleMilestone}
           onSwitchPlan={(targetPlan) => updateProfile({ targetPlan })}
-          onRescheduleOverdue={handleRescheduleOverdue}
           rescheduleNotice={rescheduleNotice}
           onUndoReschedule={handleUndoReschedule}
           onShiftToPlanB={shiftToPlanB}
@@ -352,7 +356,6 @@ export function App() {
           onDeleteMilestone={deleteMilestone}
           onUpdateMilestoneDate={updateMilestoneDate}
           onShiftToPlanB={shiftToPlanB}
-          onRescheduleOverdue={handleRescheduleOverdue}
           rescheduleNotice={rescheduleNotice}
           onUndoReschedule={handleUndoReschedule}
         />

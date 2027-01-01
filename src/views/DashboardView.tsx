@@ -10,7 +10,6 @@ import {
   Flame,
   RotateCcw,
   Shield,
-  Sparkles,
   Stethoscope,
   Zap,
 } from 'lucide-react';
@@ -22,7 +21,6 @@ import {
   formatDatePl,
   formatShortDatePl,
   getMedicalCertValidity,
-  getOverdueMilestones,
   todayIsoDate,
 } from '../lib/scheduleGenerator';
 import { calculateStreak } from '../lib/spacedRepetition';
@@ -33,7 +31,6 @@ interface DashboardViewProps {
   onNavigate: (tab: NavTab) => void;
   onToggleMilestone: (id: string) => void;
   onSwitchPlan: (plan: '2027-03-08' | '2027-06-28') => void;
-  onRescheduleOverdue: () => void;
   rescheduleNotice: { changedCount: number; suggestPlanB: boolean } | null;
   onUndoReschedule: () => void;
   onShiftToPlanB: () => void;
@@ -45,7 +42,6 @@ export function DashboardView({
   onNavigate,
   onToggleMilestone,
   onSwitchPlan,
-  onRescheduleOverdue,
   rescheduleNotice,
   onUndoReschedule,
   onShiftToPlanB,
@@ -89,7 +85,6 @@ export function DashboardView({
     .filter((m) => !m.done)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 5);
-  const overdueCount = getOverdueMilestones(milestones).length;
 
   const primarySg = SG_UNITS[profile.primarySgUnit];
   const todayIso = todayIsoDate();
@@ -317,28 +312,18 @@ export function DashboardView({
         <section className="card p-4 sm:p-5 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4">
             <h2 className="font-bold text-base">Najbliższe kroki</h2>
-            <div className="flex items-center gap-2">
-              {overdueCount > 0 && (
-                <button
-                  onClick={onRescheduleOverdue}
-                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-500 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
-                >
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" /> Przelicz zaległe ({overdueCount})
-                </button>
-              )}
-              <button
-                onClick={() => onNavigate('timeline')}
-                className="min-h-[40px] px-1 text-xs font-semibold text-sg-700 dark:text-sg-500 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                Cały terminarz <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              onClick={() => onNavigate('timeline')}
+              className="min-h-[40px] px-1 text-xs font-semibold text-sg-700 dark:text-sg-500 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              Cały terminarz <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
           {rescheduleNotice && (
             <div className="mb-3 p-3 rounded-xl bg-sg-50 dark:bg-sg-800/30 border border-sg-500/35 text-xs flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <span className="font-semibold text-sg-800 dark:text-sg-100">
-                  Przeliczono {rescheduleNotice.changedCount} zaległych terminów.
+                  Automatycznie przełożono {rescheduleNotice.changedCount} zaległych terminów.
                 </span>
                 {rescheduleNotice.suggestPlanB && (
                   <span className="text-secondary">
