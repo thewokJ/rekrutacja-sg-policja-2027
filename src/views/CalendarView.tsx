@@ -6,11 +6,12 @@ import {
   Circle,
   Download,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { OFFICIAL_DATES_2027 } from '../data/units';
 import { downloadIcsFile } from '../lib/icsExport';
-import { formatDatePl, todayIsoDate } from '../lib/scheduleGenerator';
+import { addDaysIso, formatDatePl, todayIsoDate } from '../lib/scheduleGenerator';
 import type { AppState, CalendarEvent, EventCategory } from '../types/app';
 
 interface CalendarViewProps {
@@ -18,6 +19,14 @@ interface CalendarViewProps {
   onAddEvent: (ev: CalendarEvent) => void;
   onToggleEvent: (id: string) => void;
   onDeleteEvent: (id: string) => void;
+  onGenerateWeeklyPlan: (weekStartMondayIso: string) => number;
+}
+
+function getWeekMondayIso(dateIso: string): string {
+  const [y, m, d] = dateIso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const diffToMon = (dt.getUTCDay() + 6) % 7;
+  return addDaysIso(dateIso, -diffToMon);
 }
 
 const MONTH_NAMES = [
@@ -57,12 +66,14 @@ export function CalendarView({
   onAddEvent,
   onToggleEvent,
   onDeleteEvent,
+  onGenerateWeeklyPlan,
 }: CalendarViewProps) {
   const today = todayIsoDate();
   const [viewYear, setViewYear] = useState(2027);
   const [viewMonth, setViewMonth] = useState(0); // 0 = Jan 2027
   const [selectedDate, setSelectedDate] = useState<string>(today.startsWith('2027') ? today : '2027-01-04');
   const [mode, setMode] = useState<'month' | 'agenda'>('month');
+  const [genNotice, setGenNotice] = useState('');
 
   const [newEv, setNewEv] = useState({
     title: '',
@@ -185,6 +196,21 @@ export function CalendarView({
             </button>
           </div>
           <button
+            onClick={() => {
+              const monday = getWeekMondayIso(selectedDate);
+              const added = onGenerateWeeklyPlan(monday);
+              setGenNotice(
+                added > 0
+                  ? `Dodano ${added} bloków treningu i nauki na tydzień od ${monday}.`
+                  : `Tydzień od ${monday} ma już wygenerowane bloki.`
+              );
+              setTimeout(() => setGenNotice(''), 4000);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0" /> Wygeneruj tydzień
+          </button>
+          <button
             onClick={() => downloadIcsFile(state.calendarEvents)}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-sg-800 hover:bg-sg-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
           >
@@ -192,6 +218,12 @@ export function CalendarView({
           </button>
         </div>
       </div>
+
+      {genNotice && (
+        <div className="p-3 rounded-xl bg-sg-50 dark:bg-sg-800/30 border border-sg-500/35 text-xs font-medium text-sg-800 dark:text-sg-100">
+          {genNotice}
+        </div>
+      )}
 
       {/* Quick jump to key 2027 dates */}
       <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto max-w-full no-scrollbar pb-1">

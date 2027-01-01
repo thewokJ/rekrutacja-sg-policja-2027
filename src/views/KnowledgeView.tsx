@@ -5,7 +5,9 @@ import {
   ChevronRight,
   Clock,
   Download,
+  Flame,
   Info,
+  Loader2,
   Play,
   Plus,
   RotateCcw,
@@ -14,9 +16,13 @@ import {
   Upload,
   X,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
+  Cell,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -26,15 +32,20 @@ import {
 } from 'recharts';
 import {
   CATEGORY_LABELS,
-  DEFAULT_QUESTIONS,
   OFFICIAL_POL_COUNT,
   OFFICIAL_SG_COUNT,
   OFFICIAL_SG_RAW_COUNT,
   POLICJA_OFFICIAL_SOURCE_NOTE,
   STARTER_COUNT,
+  STARTER_QUESTIONS,
+  TOTAL_DEFAULT_COUNT,
   getQuestionSourceGroup,
+  loadPolicjaOfficialQuestions,
+  loadSgOfficialQuestions,
   type QuestionSourceGroup,
 } from '../data/knowledgeQuestions';
+import { todayIsoDate } from '../lib/scheduleGenerator';
+import { calculateStreak, getDueQuestionIds } from '../lib/spacedRepetition';
 import { downloadJsonFile } from '../lib/storage';
 import type {
   AppState,
@@ -51,6 +62,7 @@ interface KnowledgeViewProps {
   onAddCustomQuestion: (q: QuizQuestion) => void;
   onDeleteCustomQuestion: (id: string) => void;
   onImportQuestions: (qs: QuizQuestion[]) => void;
+  quickSessionToken?: number;
 }
 
 type SubTab = 'exam' | 'study' | 'manage';
@@ -87,6 +99,7 @@ export function KnowledgeView({
   onAddCustomQuestion,
   onDeleteCustomQuestion,
   onImportQuestions,
+  quickSessionToken = 0,
 }: KnowledgeViewProps) {
   const [subTab, setSubTab] = useState<SubTab>('exam');
   const [examFormation, setExamFormation] = useState<SingleFormation>(
@@ -96,6 +109,29 @@ export function KnowledgeView({
   const [categoryFilter, setCategoryFilter] = useState<QuestionCategory | 'all' | 'review'>('all');
   const [sourceFilter, setSourceFilter] = useState<StudySourceFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Lazy-loaded official banks
+  const [sgOfficialLoaded, setSgOfficialLoaded] = useState<QuizQuestion[]>([]);
+  const [polOfficialLoaded, setPolOfficialLoaded] = useState<QuizQuestion[]>([]);
+  const [banksLoading, setBanksLoading] = useState(true);
+  const handledQuickTokenRef = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    setBanksLoading(true);
+    Promise.all([loadSgOfficialQuestions(), loadPolicjaOfficialQuestions()])
+      .then(([sgQs, polQs]) => {
+        if (!active) return;
+        setSgOfficialLoaded(sgQs);
+        setPolOfficialLoaded(polQs);
+      })
+      .finally(() => {
+        if (active) setBanksLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Exam session state
   const [examQuestions, setExamQuestions] = useState<QuizQuestion[] | null>(null);
@@ -126,8 +162,23 @@ export function KnowledgeView({
   const [importMsg, setImportMsg] = useState('');
 
   const allQuestions = useMemo(
-    () => [...DEFAULT_QUESTIONS, ...state.customQuestions],
-    [state.customQuestions]
+    () => [
+      ...STARTER_QUESTIONS,
+      ...sgOfficialLoaded,
+      ...polOfficialLoaded,
+      ...state.customQuestions,
+    ],
+    [sgOfficialLoaded, polOfficialLoaded, state.customQuestions]
+  );
+
+  const todayIso = todayIsoDate();
+  const streak = useMemo(
+    () => calculateStreak(state.studyLog, todayIso),
+    [state.studyLog, todayIso]
+  );
+  const dueIds = useMemo(
+    () => getDueQuestionIds(allQuestions.map((q) => q.id), state.flashcards, todayIso),
+    [allQuestions, state.flashcards, todayIso]
   );
 
   const sgPool = useMemo(
@@ -278,11 +329,84 @@ export function KnowledgeView({
     startedAtRef.current = Date.now();
   };
 
+  const startQuickDueSession = () => {
+    const formation: SingleFormation =
+      state.profile.activeFormation === 'policja' ? 'policja' : 'sg';
+    const basePool =
+      state.profile.activeFormation === 'sg'
+        ? sgPool
+        : state.profile.activeFormation === 'policja'
+          ? polPool
+          : allQuestions;
+    const baseMap = new Map(basePool.map((q) => [q.id, q]));
+    const dueFromPool = getDueQuestionIds(
+      basePool.map((q) => q.id),
+      state.flashcards,
+      todayIso
+    )
+      .map((id) => baseMap.get(id))
+      .filter((q): q is QuizQuestion => Boolean(q));
+
+    const pickedIds = new Set(dueFromPool.slice(0, 10).map((q) => q.id));
+    const picked: QuizQuestion[] = dueFromPool.slice(0, 10);
+    if (picked.length < 10) {
+      const filler = shuffle(basePool.filter((q) => !pickedIds.has(q.id))).slice(0, 10 - picked.length);
+      picked.push(...filler);
+    }
+    if (picked.length === 0) return;
+
+    setSubTab('exam');
+    setExamFormation(formation);
+    setExamMode('review');
+    setExamQuestions(picked);
+    setAnswers({});
+    setCurrentIdx(0);
+    setFinishedAttempt(null);
+    setTimeLeft(5 * 60);
+    startedAtRef.current = Date.now();
+  };
+
+  useEffect(() => {
+    if (quickSessionToken > 0 && quickSessionToken !== handledQuickTokenRef.current) {
+      handledQuickTokenRef.current = quickSessionToken;
+      startQuickDueSession();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quickSessionToken, banksLoading]);
+
   const chartData = state.quizAttempts.slice(-12).map((a, idx) => ({
     name: `#${idx + 1}`,
     pct: a.total > 0 ? Math.round((a.score / a.total) * 100) : 0,
     formacja: a.formation === 'sg' ? 'SG' : 'KSP',
   }));
+
+  const categoryChartData = useMemo(() => {
+    const totals: Record<string, { correct: number; total: number }> = {};
+    for (const a of state.quizAttempts) {
+      for (const [cat, stats] of Object.entries(a.categoryBreakdown ?? {})) {
+        const cur = totals[cat] ?? { correct: 0, total: 0 };
+        cur.correct += stats.correct;
+        cur.total += stats.total;
+        totals[cat] = cur;
+      }
+    }
+    return (Object.keys(CATEGORY_LABELS) as QuestionCategory[])
+      .filter((cat) => (totals[cat]?.total ?? 0) > 0)
+      .map((cat) => {
+        const st = totals[cat];
+        const pct = Math.round((st.correct / st.total) * 100);
+        const shortLabel = CATEGORY_LABELS[cat]
+          .replace('SG · ', 'SG: ')
+          .replace('Policja · ', 'KSP: ')
+          .replace('Ustrój RP i Konstytucja', 'Ustrój RP');
+        return {
+          cat,
+          label: shortLabel,
+          pct,
+          detail: `${st.correct}/${st.total}`,
+        };
+      });
+  }, [state.quizAttempts]);
 
   const formatClock = (s: number) =>
     `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
@@ -356,13 +480,30 @@ export function KnowledgeView({
     <div className="space-y-6">
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">Test wiedzy</h1>
+          <h1 className="text-2xl font-bold tracking-tight flex flex-wrap items-center gap-2.5">
+            <span>Test wiedzy</span>
+            {(streak.current > 0 || streak.todayCount > 0) && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 text-xs font-semibold">
+                <Flame className="w-3.5 h-3.5" /> {streak.current} d · dziś {streak.todayCount}
+              </span>
+            )}
+            {banksLoading && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full surface-muted text-[11px] font-medium text-muted">
+                <Loader2 className="w-3 h-3 animate-spin" /> Ładowanie pełnej bazy…
+              </span>
+            )}
+          </h1>
           <p className="text-sm text-secondary mt-1">
-            Baza: <strong>{allQuestions.length}</strong> pytań (SG: <strong>{sgPool.length}</strong> · KSP:{' '}
-            <strong>{polPool.length}</strong>)
+            Baza: <strong>{TOTAL_DEFAULT_COUNT + state.customQuestions.length}</strong> pytań (SG:{' '}
+            <strong>{sgPool.length}</strong> · KSP: <strong>{polPool.length}</strong>)
             {reviewCount > 0 && (
               <>
                 {' '}· Do powtórki: <strong className="text-amber-600">{reviewCount}</strong>
+              </>
+            )}
+            {dueIds.length > 0 && (
+              <>
+                {' '}· SRS dziś: <strong className="text-sg-700 dark:text-sg-500">{dueIds.length}</strong>
               </>
             )}
           </p>
@@ -410,13 +551,17 @@ export function KnowledgeView({
           {!examQuestions && (
             <>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-                <div className="text-xs text-secondary">
-                  Zakres pytań do losowania egzaminu:
-                </div>
+                <button
+                  onClick={startQuickDueSession}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer transition shrink-0 self-start sm:self-auto"
+                >
+                  <Zap className="w-4 h-4 shrink-0" /> Szybka sesja 5 min (10 pytań
+                  {dueIds.length > 0 ? ` · ${dueIds.length} SRS` : ''})
+                </button>
                 <div className="flex items-center flex-nowrap p-1 rounded-xl surface-muted max-w-full overflow-x-auto no-scrollbar self-start sm:self-auto">
                   {(
                     [
-                      { id: 'all', label: `Pełna baza (${allQuestions.length})` },
+                      { id: 'all', label: `Pełna baza (${TOTAL_DEFAULT_COUNT + state.customQuestions.length})` },
                       {
                         id: 'official',
                         label: `Tylko oficjalna baza (${OFFICIAL_SG_COUNT + OFFICIAL_POL_COUNT})`,
@@ -726,28 +871,65 @@ export function KnowledgeView({
             </div>
           )}
 
-          {/* History Chart */}
+          {/* History & Category Charts */}
           {chartData.length > 0 && (
-            <div className="card p-5">
-              <h3 className="font-bold text-sm mb-4">Historia wyników (% poprawnych odpowiedzi)</h3>
-              <div className="h-56 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                    <XAxis dataKey="name" fontSize={12} />
-                    <YAxis domain={[0, 100]} fontSize={12} unit="%" />
-                    <Tooltip />
-                    <Line
-                      type="monotone"
-                      dataKey="pct"
-                      name="Wynik %"
-                      stroke="#2D6A4F"
-                      strokeWidth={2.5}
-                      dot={{ r: 4 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              <div className="card p-4 sm:p-5">
+                <h3 className="font-bold text-sm mb-4">Historia wyników (% poprawnych odpowiedzi)</h3>
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                      <XAxis dataKey="name" fontSize={12} />
+                      <YAxis domain={[0, 100]} fontSize={12} unit="%" />
+                      <Tooltip />
+                      <Line
+                        type="monotone"
+                        dataKey="pct"
+                        name="Wynik %"
+                        stroke="#2D6A4F"
+                        strokeWidth={2.5}
+                        dot={{ r: 4 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
+
+              {categoryChartData.length > 0 && (
+                <div className="card p-4 sm:p-5">
+                  <h3 className="font-bold text-sm mb-4">Skuteczność po kategoriach (%)</h3>
+                  <div className="h-56 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={categoryChartData} layout="vertical" margin={{ left: 10, right: 16 }}>
+                        <CartesianGrid strokeDasharray="3 3" opacity={0.25} horizontal={false} />
+                        <XAxis type="number" domain={[0, 100]} fontSize={11} unit="%" />
+                        <YAxis type="category" dataKey="label" width={125} fontSize={11} />
+                        <Tooltip
+                          formatter={(val: unknown, _name: unknown, item: { payload?: { detail?: string } }) => [
+                            `${val}% (${item?.payload?.detail ?? ''})`,
+                            'Skuteczność',
+                          ]}
+                        />
+                        <Bar dataKey="pct" radius={[0, 6, 6, 0]}>
+                          {categoryChartData.map((entry) => (
+                            <Cell
+                              key={entry.cat}
+                              fill={
+                                entry.pct >= 75
+                                  ? '#2D6A4F'
+                                  : entry.pct >= 55
+                                    ? '#C9973E'
+                                    : '#DC2626'
+                              }
+                            />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

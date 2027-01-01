@@ -7,9 +7,12 @@ import {
   Circle,
   Dumbbell,
   FileCheck2,
+  Flame,
   RotateCcw,
   Shield,
   Sparkles,
+  Stethoscope,
+  Zap,
 } from 'lucide-react';
 import { KSP_UNIT_INFO, SG_UNITS } from '../data/units';
 import { scorePolicjaFitness, scoreSgFitness } from '../lib/fitnessScoring';
@@ -18,8 +21,11 @@ import {
   daysUntil,
   formatDatePl,
   formatShortDatePl,
+  getMedicalCertValidity,
   getOverdueMilestones,
+  todayIsoDate,
 } from '../lib/scheduleGenerator';
+import { calculateStreak } from '../lib/spacedRepetition';
 import type { AppState, NavTab } from '../types/app';
 
 interface DashboardViewProps {
@@ -31,6 +37,7 @@ interface DashboardViewProps {
   rescheduleNotice: { changedCount: number; suggestPlanB: boolean } | null;
   onUndoReschedule: () => void;
   onShiftToPlanB: () => void;
+  onStartQuickSession: () => void;
 }
 
 export function DashboardView({
@@ -42,6 +49,7 @@ export function DashboardView({
   rescheduleNotice,
   onUndoReschedule,
   onShiftToPlanB,
+  onStartQuickSession,
 }: DashboardViewProps) {
   const { profile, documents, milestones, quizAttempts, sgInputs, polInputs } = state;
 
@@ -84,6 +92,11 @@ export function DashboardView({
   const overdueCount = getOverdueMilestones(milestones).length;
 
   const primarySg = SG_UNITS[profile.primarySgUnit];
+  const todayIso = todayIsoDate();
+  const streak = calculateStreak(state.studyLog, todayIso);
+  const certValidity = state.medicalCertDate
+    ? getMedicalCertValidity(state.medicalCertDate, todayIso)
+    : null;
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -134,6 +147,11 @@ export function DashboardView({
         </div>
 
         <div className="relative z-10 mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-white/15 flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 text-xs pb-0.5">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/25 border border-amber-200/40 whitespace-nowrap shrink-0">
+            <Flame className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+            Passa: <strong className="font-mono">{streak.current} d</strong>
+            <span className="text-sg-100/80">· dziś {streak.todayCount} pyt.</span>
+          </span>
           <span className="px-2.5 py-1.5 rounded-lg bg-pol-800/80 border border-white/15 whitespace-nowrap shrink-0">
             KSP 15 cze 2027: <strong className="font-mono">{daysToKspJune} dni</strong>
           </span>
@@ -145,6 +163,35 @@ export function DashboardView({
           </span>
         </div>
       </section>
+
+      {/* 30-day SG TSF medical certificate alert */}
+      {certValidity && (
+        <button
+          onClick={() => onNavigate('guides')}
+          className={`w-full text-left rounded-xl border px-3.5 sm:px-4 py-3 flex items-start gap-2.5 sm:gap-3 text-xs sm:text-sm cursor-pointer transition ${
+            certValidity.status === 'expired'
+              ? 'border-red-500/50 bg-red-100/70 dark:bg-red-900/25 text-red-900 dark:text-red-200'
+              : certValidity.status === 'warning'
+                ? 'border-amber-500/50 bg-amber-100/70 dark:bg-amber-500/15'
+                : 'border-sg-500/40 bg-sg-50 dark:bg-sg-800/25'
+          }`}
+        >
+          <Stethoscope className="w-5 h-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+          <div className="min-w-0">
+            <strong className="font-semibold">
+              Zaświadczenie lekarskie na TSF SG:{' '}
+              {certValidity.status === 'expired'
+                ? `WYGASŁO (${Math.abs(certValidity.daysLeft)} d temu)`
+                : certValidity.status === 'warning'
+                  ? `kończy się za ${certValidity.daysLeft} d!`
+                  : `ważne jeszcze ${certValidity.daysLeft} d`}
+            </strong>{' '}
+            <span className="text-secondary">
+              (ważność 30 dni od {state.medicalCertDate}, do {certValidity.validUntil}) — kliknij, aby otworzyć Dzień egzaminu & ABO.
+            </span>
+          </div>
+        </button>
+      )}
 
       {/* Alert about 2027 SG limits */}
       <div className="rounded-xl border border-amber-500/40 bg-amber-100/60 dark:bg-amber-500/12 px-3.5 sm:px-4 py-3 flex items-start gap-2.5 sm:gap-3 text-xs sm:text-sm">
@@ -376,6 +423,16 @@ export function DashboardView({
 
         <section className="card p-4 sm:p-5 space-y-2.5 sm:space-y-3">
           <h2 className="font-bold text-base mb-1">Szybkie akcje</h2>
+          <button
+            onClick={onStartQuickSession}
+            className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-xl bg-sg-800 hover:bg-sg-700 text-white transition text-sm font-semibold cursor-pointer"
+          >
+            <span className="flex items-center gap-2.5">
+              <Zap className="w-4 h-4 text-amber-200 shrink-0" />
+              Szybka sesja 5 min (10 pytań)
+            </span>
+            <ArrowRight className="w-4 h-4 text-sg-100 shrink-0" />
+          </button>
           <button
             onClick={() => onNavigate('knowledge')}
             className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-xl bg-sg-50 dark:bg-sg-800/30 hover:bg-sg-100 dark:hover:bg-sg-800/50 transition text-sm font-medium cursor-pointer"

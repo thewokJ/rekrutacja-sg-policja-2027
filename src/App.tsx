@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Layout } from './components/Layout';
 import { createDefaultState } from './data/defaultPlans';
+import { SG_TRIAL_META } from './data/fitnessNorms';
+import { scoreSgFitness } from './lib/fitnessScoring';
 import {
+  generateWeeklyPlanEvents,
   rescheduleOverdueMilestones,
   shiftUnfinishedPlanAToPlanB,
   syncMilestonesToEvents,
+  todayIsoDate,
 } from './lib/scheduleGenerator';
+import { recordStudyActivity, updateFlashcardSrs } from './lib/spacedRepetition';
 import { loadState, saveState } from './lib/storage';
 import type {
   AppState,
@@ -17,6 +22,8 @@ import type {
   PolicjaTrialInputs,
   QuizAttempt,
   QuizQuestion,
+  RankingProfile,
+  SgTrialId,
   SgTrialInputs,
 } from './types/app';
 import { CalendarView } from './views/CalendarView';
@@ -29,6 +36,7 @@ import { TimelineView } from './views/TimelineView';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [quickSessionToken, setQuickSessionToken] = useState(0);
   const [state, setState] = useState<AppState>(() => loadState(createDefaultState()));
   const [previousMilestones, setPreviousMilestones] = useState<MilestoneItem[] | null>(null);
   const [rescheduleNotice, setRescheduleNotice] = useState<{
@@ -159,24 +167,30 @@ export function App() {
     }));
 
   const addQuizAttempt = (attempt: QuizAttempt) =>
-    setState((prev) => ({ ...prev, quizAttempts: [...prev.quizAttempts, attempt] }));
+    setState((prev) => ({
+      ...prev,
+      quizAttempts: [...prev.quizAttempts, attempt],
+      studyLog: recordStudyActivity(prev.studyLog, attempt.total, todayIsoDate()),
+    }));
 
   const updateFlashcard = (questionId: string, known: boolean) =>
     setState((prev) => {
-      const prevCard = prev.flashcards[questionId];
+      const today = todayIsoDate();
+      const updated = updateFlashcardSrs(prev.flashcards[questionId], known, today);
       return {
         ...prev,
         flashcards: {
           ...prev.flashcards,
-          [questionId]: {
-            known,
-            needsReview: !known,
-            reviews: (prevCard?.reviews ?? 0) + 1,
-            lastReviewed: new Date().toISOString(),
-          },
+          [questionId]: updated,
         },
+        studyLog: recordStudyActivity(prev.studyLog, 1, today),
       };
     });
+
+  const startQuickSession = () => {
+    setQuickSessionToken((t) => t + 1);
+    setActiveTab('knowledge');
+  };
 
   const addCustomQuestion = (q: QuizQuestion) =>
     setState((prev) => ({ ...prev, customQuestions: [...prev.customQuestions, q] }));
@@ -214,6 +228,61 @@ export function App() {
   const updateInterviewNote = (id: string, note: string) =>
     setState((prev) => ({ ...prev, interviewNotes: { ...prev.interviewNotes, [id]: note } }));
 
+  const updateInterviewRating = (id: string, rating: 'confident' | 'practice') =>
+    setState((prev) => ({
+      ...prev,
+      interviewRatings: { ...(prev.interviewRatings ?? {}), [id]: rating },
+    }));
+
+  const updateRankingProfile = (rankingProfile: RankingProfile) =>
+    setState((prev) => ({ ...prev, rankingProfile }));
+
+  const updateMedicalCertDate = (medicalCertDate: string) =>
+    setState((prev) => ({ ...prev, medicalCertDate: medicalCertDate || undefined }));
+
+  const toggleAboItem = (id: string) =>
+    setState((prev) => ({
+      ...prev,
+      aboChecked: { ...(prev.aboChecked ?? {}), [id]: !(prev.aboChecked?.[id] ?? false) },
+    }));
+
+  const toggleExamBagItem = (id: string) =>
+    setState((prev) => ({
+      ...prev,
+      examBagChecked: { ...(prev.examBagChecked ?? {}), [id]: !(prev.examBagChecked?.[id] ?? false) },
+    }));
+
+  const generateWeeklyPlan = (weekStartMondayIso: string): number => {
+    const sgScore = scoreSgFitness(state.sgInputs, state.profile.gender, state.profile.ageGroup);
+    const trialIds = Object.keys(sgScore.trials) as SgTrialId[];
+    let weakestLabel: string | undefined;
+    let lowestGrade = Infinity;
+    for (const tid of trialIds) {
+      const g = sgScore.trials[tid].grade;
+      if (g < lowestGrade) {
+        lowestGrade = g;
+        weakestLabel = SG_TRIAL_META[tid].shortName;
+      }
+    }
+    const nextEvents = generateWeeklyPlanEvents(
+      weekStartMondayIso,
+      lowestGrade < 5 ? weakestLabel : undefined,
+      state.calendarEvents
+    );
+    const added = nextEvents.length - state.calendarEvents.length;
+    if (added > 0) {
+      setState((prev) => ({
+        ...prev,
+        calendarEvents: generateWeeklyPlanEvents(
+          weekStartMondayIso,
+          lowestGrade < 5 ? weakestLabel : undefined,
+          prev.calendarEvents
+        ),
+      }));
+    }
+    return Math.max(0, added);
+  };
+
   return (
     <Layout
       activeTab={activeTab}
@@ -237,6 +306,7 @@ export function App() {
           rescheduleNotice={rescheduleNotice}
           onUndoReschedule={handleUndoReschedule}
           onShiftToPlanB={shiftToPlanB}
+          onStartQuickSession={startQuickSession}
         />
       )}
       {activeTab === 'knowledge' && (
@@ -247,6 +317,7 @@ export function App() {
           onAddCustomQuestion={addCustomQuestion}
           onDeleteCustomQuestion={deleteCustomQuestion}
           onImportQuestions={importQuestions}
+          quickSessionToken={quickSessionToken}
         />
       )}
       {activeTab === 'fitness' && (
@@ -266,6 +337,11 @@ export function App() {
           onAddDocument={addDocument}
           onDeleteDocument={deleteDocument}
           onUpdateInterviewNote={updateInterviewNote}
+          onUpdateInterviewRating={updateInterviewRating}
+          onUpdateRankingProfile={updateRankingProfile}
+          onUpdateMedicalCertDate={updateMedicalCertDate}
+          onToggleAboItem={toggleAboItem}
+          onToggleExamBagItem={toggleExamBagItem}
         />
       )}
       {activeTab === 'timeline' && (
@@ -287,6 +363,7 @@ export function App() {
           onAddEvent={addEvent}
           onToggleEvent={toggleEvent}
           onDeleteEvent={deleteEvent}
+          onGenerateWeeklyPlan={generateWeeklyPlan}
         />
       )}
       {activeTab === 'settings' && (

@@ -221,3 +221,111 @@ export function syncMilestonesToEvents(
   }));
   return [...manualEvents, ...milestoneEvents].sort((a, b) => a.date.localeCompare(b.date));
 }
+
+export interface MedicalCertValidity {
+  validUntil: string;
+  daysLeft: number;
+  status: 'ok' | 'warning' | 'expired';
+}
+
+/**
+ * SG TSF medical certificate is valid for 30 days from its issue date.
+ */
+export function getMedicalCertValidity(
+  issueDateIso: string,
+  todayIso: string = todayIsoDate()
+): MedicalCertValidity {
+  const validUntil = addDaysIso(issueDateIso, 30);
+  const daysLeft = daysUntil(validUntil, todayIso);
+  const status: MedicalCertValidity['status'] =
+    daysLeft < 0 ? 'expired' : daysLeft <= 7 ? 'warning' : 'ok';
+  return { validUntil, daysLeft, status };
+}
+
+/**
+ * Generates a weekly recurring plan starting from a Monday ISO date:
+ * - Pn / Śr / Pt / Nd training blocks at 18:00 (60 min), focusing on `weakestSgTrialLabel` on Śr/Pt
+ * - Daily "10 pytań testu wiedzy" blocks at 20:00 (15 min)
+ * Skips any auto-generated ID (`auto-wk-${date}-${kind}`) that already exists and never deletes/overwrites manual events.
+ */
+export function generateWeeklyPlanEvents(
+  weekStartMondayIso: string,
+  weakestSgTrialLabel: string | undefined,
+  existingEvents: CalendarEvent[]
+): CalendarEvent[] {
+  const existingIds = new Set(existingEvents.map((e) => e.id));
+  const generated: CalendarEvent[] = [];
+
+  const trainingSchedule: { offset: number; title: string; description: string }[] = [
+    {
+      offset: 0,
+      title: 'Trening TSF: ogólnorozwojowy i technika',
+      description: 'Rozgrzewka, technika koperty oraz zestaw siłowo-wytrzymałościowy pod SG i KSP.',
+    },
+    {
+      offset: 2,
+      title: weakestSgTrialLabel
+        ? `Trening TSF (priorytet): ${weakestSgTrialLabel}`
+        : 'Trening TSF: siła i wytrzymałość',
+      description: weakestSgTrialLabel
+        ? `Blok ukierunkowany na najsłabszą próbę SG (${weakestSgTrialLabel}) + mobilność.`
+        : 'Seria prób testowych pod normy SG/KSP oraz praca nad tempem.',
+    },
+    {
+      offset: 4,
+      title: weakestSgTrialLabel
+        ? `Trening TSF (priorytet): ${weakestSgTrialLabel}`
+        : 'Trening TSF: szybkość i koperta',
+      description: weakestSgTrialLabel
+        ? `Powtórzenie i progres w próbie ${weakestSgTrialLabel} + interwały pod bieg.`
+        : 'Bieg ze zmianą kierunku (koperta), skoczność i core.',
+    },
+    {
+      offset: 6,
+      title: 'Trening TSF: rozbieganie i rozciąganie',
+      description: 'Luźny bieg tlenowy pod 1000 m / wahadłowy + skłon w przód (utrzymanie 3 s).',
+    },
+  ];
+
+  for (const session of trainingSchedule) {
+    const date = addDaysIso(weekStartMondayIso, session.offset);
+    const id = `auto-wk-${date}-tsf`;
+    if (!existingIds.has(id)) {
+      generated.push({
+        id,
+        date,
+        time: '18:00',
+        durationMin: 60,
+        title: session.title,
+        description: session.description,
+        category: 'sprawnosc',
+        formation: 'sg',
+        done: false,
+      });
+    }
+  }
+
+  for (let offset = 0; offset < 7; offset += 1) {
+    const date = addDaysIso(weekStartMondayIso, offset);
+    const id = `auto-wk-${date}-quiz`;
+    if (!existingIds.has(id)) {
+      generated.push({
+        id,
+        date,
+        time: '20:00',
+        durationMin: 15,
+        title: '10 pytań testu wiedzy',
+        description: 'Krótka codzienna powtórka w trybie nauki lub fiszek (SRS).',
+        category: 'wiedza',
+        formation: 'both',
+        done: false,
+      });
+    }
+  }
+
+  if (generated.length === 0) return existingEvents;
+
+  return [...existingEvents, ...generated].sort(
+    (a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '')
+  );
+}

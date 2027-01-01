@@ -3,12 +3,14 @@ import {
   addDaysIso,
   calculateDocumentsProgress,
   daysUntil,
+  generateWeeklyPlanEvents,
+  getMedicalCertValidity,
   isWeekendIso,
   rescheduleOverdueMilestones,
   shiftUnfinishedPlanAToPlanB,
   snapOffWeekend,
 } from './scheduleGenerator';
-import type { DocumentItem, MilestoneItem } from '../types/app';
+import type { CalendarEvent, DocumentItem, MilestoneItem } from '../types/app';
 
 describe('scheduleGenerator', () => {
   it('calculates exact day differences to 8 mar and 28 cze 2027', () => {
@@ -167,5 +169,68 @@ describe('scheduleGenerator', () => {
     const res = rescheduleOverdueMilestones(items, '2027-03-04');
     expect(res.suggestPlanB).toBe(true);
     expect(res.changedCount).toBe(3);
+  });
+
+  it('computes 30-day SG medical certificate validity statuses', () => {
+    expect(getMedicalCertValidity('2027-01-01', '2027-01-23')).toEqual({
+      validUntil: '2027-01-31',
+      daysLeft: 8,
+      status: 'ok',
+    });
+    expect(getMedicalCertValidity('2027-01-01', '2027-01-24')).toEqual({
+      validUntil: '2027-01-31',
+      daysLeft: 7,
+      status: 'warning',
+    });
+    expect(getMedicalCertValidity('2027-01-01', '2027-01-31')).toEqual({
+      validUntil: '2027-01-31',
+      daysLeft: 0,
+      status: 'warning',
+    });
+    expect(getMedicalCertValidity('2027-01-01', '2027-02-01')).toEqual({
+      validUntil: '2027-01-31',
+      daysLeft: -1,
+      status: 'expired',
+    });
+  });
+
+  it('generates weekly plan events without duplicating IDs or overwriting manual events', () => {
+    const manual: CalendarEvent = {
+      id: 'manual-1',
+      date: '2027-01-11',
+      time: '09:00',
+      title: 'Wizyta u lekarza',
+      category: 'formalnosci',
+      formation: 'sg',
+      done: false,
+    };
+    const existingAutoDone: CalendarEvent = {
+      id: 'auto-wk-2027-01-11-tsf',
+      date: '2027-01-11',
+      time: '18:00',
+      durationMin: 60,
+      title: 'Istniejący trening',
+      category: 'sprawnosc',
+      formation: 'sg',
+      done: true,
+    };
+
+    const first = generateWeeklyPlanEvents('2027-01-11', 'Pompki', [manual, existingAutoDone]);
+    // 2 existing + 3 remaining TSF (Śr/Pt/Nd) + 7 daily quiz = 12 total
+    expect(first).toHaveLength(12);
+    expect(first.find((e) => e.id === 'manual-1')).toEqual(manual);
+    expect(first.find((e) => e.id === 'auto-wk-2027-01-11-tsf')).toEqual(existingAutoDone);
+
+    // Śr (2027-01-13) and Pt (2027-01-15) prioritize weakest trial
+    expect(first.find((e) => e.id === 'auto-wk-2027-01-13-tsf')?.title).toContain('Pompki');
+    expect(first.find((e) => e.id === 'auto-wk-2027-01-15-tsf')?.title).toContain('Pompki');
+    expect(first.find((e) => e.id === 'auto-wk-2027-01-17-tsf')?.time).toBe('18:00');
+    expect(first.filter((e) => e.id.endsWith('-quiz'))).toHaveLength(7);
+    expect(first.filter((e) => e.id.endsWith('-quiz')).every((e) => e.time === '20:00' && e.durationMin === 15)).toBe(true);
+
+    // Idempotent on second run
+    const second = generateWeeklyPlanEvents('2027-01-11', 'Pompki', first);
+    expect(second).toHaveLength(12);
+    expect(second).toEqual(first);
   });
 });

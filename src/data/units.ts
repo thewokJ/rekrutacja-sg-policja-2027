@@ -74,15 +74,53 @@ export const SG_UNITS: Record<SgUnitId, SgUnitInfo> = {
     name: 'Morski Oddział Straży Granicznej',
     priorityLabel: 'Priorytet 2',
     address: 'ul. Oliwska 35, 80-563 Gdańsk',
-    phone: '(58) 524 24 24 / (58) 524 21 15 / kom. 797 337 256',
+    phone: '58 524 24 24 / 58 524 21 15 / kom. 797 337 256',
     email: 'nabor.mosg@strazgraniczna.pl',
-    website: 'https://www.morski.strazgraniczna.pl',
+    website:
+      'https://www.morski.strazgraniczna.pl/mor/komenda/nabor-do-sluzby/25614,Nabor-do-sluzby.html',
     region: 'pomorskie i zachodniopomorskie (ochrona granicy morskiej, porty, lotnisko Gdańsk)',
     limit2027Note:
-      'Sprawdź bieżący limit oddziału w ramach ogólnopolskiej puli 500 miejsc SG na 2027 r. (Decyzja nr 280 KGSG z 23.12.2026 r.).',
+      'Strona MOSG nie opublikowała jeszcze limitu na 2027 r. (widnieje wpis z 2026 r.: 200 osób — 110 przygotowawcza, 90 kontraktowa; nabór kontraktowy ciągły). Ostatnia opublikowana lista wyników: 21.12.2026 r.',
     submissionNote:
       'Rejestracja w systemie elektronicznym „Nabór do służby w SG”, następnie kontakt telefoniczny w celu ustalenia terminu osobistego złożenia dokumentów w komendzie w Gdańsku lub podległych dywizjonach/placówkach.',
+    upcomingExamNote:
+      'Komenda w Gdańsku: rozmowy/test wiedzy 05.01, 12.01, 14.01, 19.01, 26.01; TSF 20.01 (Gdańsk), 22.01 (Szczecin); próbny TSF 13.01 (Gdańsk).',
+    trialTsfPhone:
+      'Próbny TSF MOSG: każdy 1. i 3. wtorek miesiąca o 9:00 (Gdańsk, ul. Oliwska 35 — potwierdź dzień wcześniej!). Koordynatorzy: 797 337 256, 721 961 599, 722 124 116 (zachodniopom.: 721 960 123 / 124).',
+    salaryNote:
+      'Służba kontraktowa (info MOSG): poniżej 26 lat bez wysługi — ok. 6 000 zł netto + trzynastka i dodatki.',
+    submissionLocations: [
+      'Gdańsk (Komenda MOSG), ul. Oliwska 35 · tel. 58 524 24 24',
+      'PSG Gdynia, Al. Solidarności 1B · tel. 58 627 35 38 / 785 903 457 (od 24.11.2025)',
+      'PSG Szczecin, ul. Żołnierska 4 · tel. 91 466 55 73',
+      'Pomorski Dywizjon SG Świnoujście, ul. Grodzka 4 · tel. 91 322 52 63',
+      'PSG Elbląg, Krynica Morska, Władysławowo, Ustka, Kołobrzeg, Darłowo, Rewal',
+    ],
     extraLinks: [
+      {
+        label: 'Aplikacja „Nabór SG” (MOSG)',
+        url: 'https://strazgraniczna.pl/pra/work/r23,Morski-Oddzial-Strazy-Granicznej.html',
+      },
+      {
+        label: 'Wzór podania (DOCX)',
+        url: 'https://www.morski.strazgraniczna.pl/download/3/239371/wzorpodania1.docx',
+      },
+      {
+        label: 'Kwestionariusz NOWY (PDF)',
+        url: 'https://www.morski.strazgraniczna.pl/download/3/304626/Kwestionariuszosobowy-NOWYod22012025.pdf',
+      },
+      {
+        label: 'Wzór kwestionariusza (PDF)',
+        url: 'https://www.morski.strazgraniczna.pl/download/3/304911/WZORNOWEGOKWESTIONARIUSZA.pdf',
+      },
+      {
+        label: 'Czeklista Pomorskie (PDF)',
+        url: 'https://www.morski.strazgraniczna.pl/download/3/308324/CzeklistaPomorskie.pdf',
+      },
+      {
+        label: 'ABO (PDF)',
+        url: 'https://www.morski.strazgraniczna.pl/download/3/234112/AnkietaBezpieczenstwa2023r.pdf',
+      },
       { label: 'Portal rekrutacyjny SG', url: 'https://rekrutacja.strazgraniczna.pl/' },
     ],
   },
@@ -132,12 +170,46 @@ export const KSP_UNIT_INFO = {
   name: 'Komenda Stołeczna Policji — Wydział Doboru',
   address: 'Al. Jana Pawła II 27 (budynek Atrium Centrum), 00-867 Warszawa',
   hours: 'pon. i śr. 8:00–18:00 · wt., czw., pt. 8:00–16:00',
-  phone: 'Sekretariat: 47 72 324 56 · Kancelaria: 47 72 324 28',
-  email: 'dobor@ksp.policja.gov.pl',
+  phone: 'Sekretariat: 47 72 324 56 · Kancelaria: 47 72 324 28 · Dobór: 47 723-24-30 / 51 / 54 / 59 / 65 / 69 / 97',
+  email: 'dobor@ksp.policja.gov.pl · kancelaria.dobor@ksp.policja.gov.pl',
   website: 'https://rekrutacja-ksp.policja.gov.pl',
   intakes2027: ['2027-06-15', '2027-09-29', '2027-12-30'],
   limit2027Note:
     'W całym 2027 r. Policja planuje przyjąć co najmniej 2 800 nowych funkcjonariuszy. Dokumenty można składać przez cały rok (osobiście, pocztą lub elektronicznie przez ePUAP).',
+  salaryNote:
+    'Netto DO 26 LAT (ulga PIT): szkolenie podstawowe (6,5 mies.) ~6 360 zł · po szkoleniu (poza OPP) ~6 790 zł · OPP Warszawa ~7 300 zł (+ mundurówka, trzynastka, równoważnik za remont, dopłata do wypoczynku). Powyżej 26 lat: ~5 850 / 6 220 / 6 740 zł.',
+  submissionNote:
+    'Al. Jana Pawła II 27 (Atrium Centrum — najpierw recepcja), KSP ul. Nowolipie 2, OPP Piaseczno (ul. Puławska 44e), KRP I–VII i 9 KPP, poczta lub ePUAP („Wstąp do Policji”).',
+  extraLinks: [
+    {
+      label: 'Materiały do pobrania (KSP)',
+      url: 'https://rekrutacja-ksp.policja.gov.pl/wpd/do-pobrania/119341,Materialy-do-pobrania.html',
+    },
+    {
+      label: 'Podanie (DOCX)',
+      url: 'https://rekrutacja-ksp.policja.gov.pl/download/200/305856/PodanieoprzyjeciedosluzbywPolicji.docx',
+    },
+    {
+      label: 'Kwestionariusz marzec 2025 (PDF)',
+      url: 'https://rekrutacja-ksp.policja.gov.pl/download/200/278562/kwestionariuszosobowymarzec2025.pdf',
+    },
+    {
+      label: 'Ankieta bezpieczeństwa 2025 (PDF)',
+      url: 'https://rekrutacja-ksp.policja.gov.pl/download/200/288967/ankieta2025wrzesien.pdf',
+    },
+    {
+      label: 'Jak wypełnić ABO (DOCX)',
+      url: 'https://rekrutacja-ksp.policja.gov.pl/download/200/278561/szczegolowewskazowkiwypelnianiaABO-kandydaci.docx',
+    },
+    {
+      label: 'Oświadczenie o tatuażu (PDF)',
+      url: 'https://rekrutacja-ksp.policja.gov.pl/download/200/244166/Oswiadczenieotatuazach.pdf',
+    },
+    {
+      label: 'ePUAP („Wstąp do Policji”)',
+      url: 'https://epuap.gov.pl/wps/portal',
+    },
+  ],
 };
 
 export const OFFICIAL_DATES_2027 = [

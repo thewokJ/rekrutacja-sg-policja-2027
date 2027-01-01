@@ -20,6 +20,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { EnvelopeDiagram } from '../components/EnvelopeDiagram';
 import { POLICJA_NORMS, SG_NORMS, SG_TRIAL_META } from '../data/fitnessNorms';
 import { TRAINING_PLAN_BASE, TRAINING_PLAN_SPRINT } from '../data/prepGuides';
 import { playBeep, playFinishSignal } from '../lib/audioTimer';
@@ -71,6 +72,8 @@ export function FitnessView({
   );
   const [savedNotice, setSavedNotice] = useState('');
   const [logNotes, setLogNotes] = useState('');
+  const [splitDistance, setSplitDistance] = useState<1000 | 600>(1000);
+  const [splitTargetText, setSplitTargetText] = useState('4:25');
 
   // Timer / Stopwatch
   const [timerMode, setTimerMode] = useState<'stopwatch' | 'countdown'>('countdown');
@@ -596,6 +599,88 @@ export function FitnessView({
       {/* PLAN TRENINGOWY I TECHNIKA */}
       {subTab === 'plan' && (
         <div className="space-y-6">
+          <EnvelopeDiagram />
+
+          {/* Kalkulator międzyczasów biegu 1000 m / 600 m */}
+          {(() => {
+            const parsedTarget = parseMinSecToSeconds(splitTargetText);
+            const targetSec = typeof parsedTarget === 'number' && parsedTarget > 0 ? parsedTarget : splitDistance === 1000 ? 265 : 155;
+            const paceSecPerKm = (targetSec / splitDistance) * 1000;
+            const presets = splitDistance === 1000 ? ['4:10', '4:25', '4:40'] : ['2:25', '2:35', '2:50'];
+            const marks = [100, 200, 400, 600, 800, 1000].filter((d) => d <= splitDistance);
+            return (
+              <section className="card p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-bold text-base">Kalkulator międzyczasów biegu ({splitDistance} m)</h2>
+                    <p className="text-xs text-secondary mt-0.5">
+                      Ustal równe tempo na bieżni i sprawdzaj zegarek co 100–200 m.
+                    </p>
+                  </div>
+                  <div className="flex items-center p-1 rounded-xl surface-muted self-start shrink-0">
+                    {([1000, 600] as const).map((dist) => (
+                      <button
+                        key={dist}
+                        onClick={() => {
+                          setSplitDistance(dist);
+                          setSplitTargetText(dist === 1000 ? '4:25' : '2:35');
+                        }}
+                        className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                          splitDistance === dist
+                            ? 'bg-[var(--surface-card)] shadow-xs text-[var(--text-primary)]'
+                            : 'text-secondary'
+                        }`}
+                      >
+                        {dist} m
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {presets.map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => setSplitTargetText(p)}
+                      className={`min-h-[40px] px-3.5 py-1.5 rounded-xl font-mono text-xs font-bold cursor-pointer transition ${
+                        splitTargetText === p
+                          ? 'bg-sg-800 text-white'
+                          : 'surface-muted text-secondary hover:opacity-90'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                  <div className="flex items-center gap-2 ml-auto w-full sm:w-auto">
+                    <label className="text-xs text-muted whitespace-nowrap">Cel:</label>
+                    <input
+                      type="text"
+                      inputMode="text"
+                      value={splitTargetText}
+                      onChange={(e) => setSplitTargetText(e.target.value)}
+                      placeholder="np. 4:20"
+                      className="w-28 min-h-[40px] px-3 py-1.5 rounded-lg border border-subtle bg-transparent font-mono text-sm"
+                    />
+                    <span className="text-xs font-mono text-secondary whitespace-nowrap">
+                      Tempo: <strong className="text-[var(--text-primary)]">{formatSecondsToMinSec(Math.round(paceSecPerKm))}/km</strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                  {marks.map((m) => (
+                    <div key={m} className="p-3 rounded-xl surface-muted text-center">
+                      <div className="text-[11px] text-muted font-semibold">{m} m</div>
+                      <div className="font-mono text-base font-bold mt-0.5">
+                        {formatSecondsToMinSec(Math.round((targetSec * m) / splitDistance))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section className="card p-5 space-y-4">
               <div>

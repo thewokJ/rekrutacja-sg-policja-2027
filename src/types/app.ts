@@ -67,6 +67,30 @@ export interface FlashcardStatus {
   reviews: number;
   lastReviewed: string;
   needsReview: boolean;
+  intervalDays?: number;
+  nextReviewDate?: string;
+  ease?: number;
+}
+
+export interface RankingProfile {
+  sg: {
+    knowledgeScore: number;
+    education: 'srednie' | 'wyzsze_inne' | 'wyzsze_kierunkowe';
+    foreignLang: 'none' | 'b1' | 'b2_plus';
+    drivingLicense: 'none' | 'b' | 'c_d' | 'a_b';
+    rescueOrFirstAid: boolean;
+    instructorOrSport: boolean;
+    militaryOrWot: boolean;
+    interviewEstimate: number;
+  };
+  pol: {
+    knowledgeScore: number;
+    education: 'srednie' | 'wyzsze_inne' | 'wyzsze_kierunkowe' | 'wyzsze_rat_prawo';
+    drivingLicense: 'none' | 'a' | 'c' | 'd';
+    rescueOrFirstAid: boolean;
+    instructorOrSport: boolean;
+    martialArtsOrShoot: boolean;
+  };
 }
 
 export type SgTrialId =
@@ -193,4 +217,10 @@ export interface AppState {
   calendarEvents: CalendarEvent[];
   interviewNotes: Record<string, string>;
   personalNotes: string;
+  studyLog?: Record<string, number>;
+  rankingProfile?: RankingProfile;
+  medicalCertDate?: string;
+  aboChecked?: Record<string, boolean>;
+  examBagChecked?: Record<string, boolean>;
+  interviewRatings?: Record<string, 'confident' | 'practice'>;
 }

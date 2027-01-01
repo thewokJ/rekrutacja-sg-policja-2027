@@ -11,6 +11,54 @@ export function saveState(state: AppState): void {
   }
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function mergeOptionalV2Fields(parsed: Partial<AppState>, fallback: AppState): Partial<AppState> {
+  const studyLog = isPlainObject(parsed.studyLog)
+    ? (parsed.studyLog as Record<string, number>)
+    : fallback.studyLog;
+
+  const rankingProfile =
+    isPlainObject(parsed.rankingProfile) &&
+    isPlainObject(parsed.rankingProfile.sg) &&
+    isPlainObject(parsed.rankingProfile.pol)
+      ? fallback.rankingProfile
+        ? {
+            sg: { ...fallback.rankingProfile.sg, ...(parsed.rankingProfile.sg as AppState['rankingProfile'] extends infer R ? R extends { sg: infer S } ? Partial<S> : never : never) },
+            pol: { ...fallback.rankingProfile.pol, ...(parsed.rankingProfile.pol as AppState['rankingProfile'] extends infer R ? R extends { pol: infer P } ? Partial<P> : never : never) },
+          }
+        : (parsed.rankingProfile as AppState['rankingProfile'])
+      : fallback.rankingProfile;
+
+  const medicalCertDate =
+    typeof parsed.medicalCertDate === 'string'
+      ? parsed.medicalCertDate
+      : fallback.medicalCertDate;
+
+  const aboChecked = isPlainObject(parsed.aboChecked)
+    ? (parsed.aboChecked as Record<string, boolean>)
+    : fallback.aboChecked;
+
+  const examBagChecked = isPlainObject(parsed.examBagChecked)
+    ? (parsed.examBagChecked as Record<string, boolean>)
+    : fallback.examBagChecked;
+
+  const interviewRatings = isPlainObject(parsed.interviewRatings)
+    ? (parsed.interviewRatings as Record<string, 'confident' | 'practice'>)
+    : fallback.interviewRatings;
+
+  return {
+    ...(studyLog !== undefined ? { studyLog } : {}),
+    ...(rankingProfile !== undefined ? { rankingProfile } : {}),
+    ...(medicalCertDate !== undefined ? { medicalCertDate } : {}),
+    ...(aboChecked !== undefined ? { aboChecked } : {}),
+    ...(examBagChecked !== undefined ? { examBagChecked } : {}),
+    ...(interviewRatings !== undefined ? { interviewRatings } : {}),
+  };
+}
+
 export function loadState(fallback: AppState): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -48,6 +96,7 @@ export function loadState(fallback: AppState): AppState {
       interviewNotes:
         parsed.interviewNotes && typeof parsed.interviewNotes === 'object' ? parsed.interviewNotes : {},
       personalNotes: typeof parsed.personalNotes === 'string' ? parsed.personalNotes : '',
+      ...mergeOptionalV2Fields(parsed, fallback),
     };
   } catch {
     return fallback;
@@ -74,6 +123,7 @@ export function parseImportedStateJson(raw: string, fallback: AppState): { ok: t
       profile: { ...fallback.profile, ...parsed.profile },
       sgInputs: { ...fallback.sgInputs, ...(parsed.sgInputs ?? {}) },
       polInputs: { ...fallback.polInputs, ...(parsed.polInputs ?? {}) },
+      ...mergeOptionalV2Fields(parsed, fallback),
     };
     return { ok: true, state: merged };
   } catch {

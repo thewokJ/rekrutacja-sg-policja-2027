@@ -1,18 +1,9 @@
 import type { QuestionCategory, QuizQuestion } from '../types/app';
-import {
-  POLICJA_OFFICIAL_QUESTIONS,
-  POLICJA_OFFICIAL_SOURCE_NOTE,
-} from './policjaBank';
-import { SG_OFFICIAL_QUESTIONS } from './sgOfficialQuestions';
-
-export {
-  POLICJA_OFFICIAL_QUESTIONS,
-  POLICJA_OFFICIAL_SOURCE_NOTE,
-  SG_OFFICIAL_QUESTIONS,
-};
 
 export const SG_OFFICIAL_SOURCE = 'Oficjalne przykładowe pytania SG (strazgraniczna.pl)';
 export const POLICJA_OFFICIAL_SOURCE = 'Akademia Policji w Szczytnie — pytania2025.pdf';
+export const POLICJA_OFFICIAL_SOURCE_NOTE =
+  'Akademia Policji w Szczytnie (pytania2025.pdf) publikuje wyłącznie 216 trzonów pytań bez wariantów A–D i bez oficjalnego klucza odpowiedzi. Warianty i odpowiedzi zweryfikowano na podstawie przepisów prawa.';
 
 export const CATEGORY_LABELS: Record<QuestionCategory, string> = {
   wspolne_ustroj: 'Ustrój RP i Konstytucja',
@@ -946,58 +937,65 @@ function normalizeOptionsKey(options: readonly string[]): string {
   return options.map(normalizeQuestionText).sort().join('||');
 }
 
-function mergeUniqueQuestions(
+function dedupeAgainstStarter(
   starter: QuizQuestion[],
-  officialSg: QuizQuestion[],
-  officialPol: QuizQuestion[]
-): {
-  all: QuizQuestion[];
-  sgUnique: QuizQuestion[];
-  polUnique: QuizQuestion[];
-} {
+  bank: QuizQuestion[]
+): QuizQuestion[] {
   const seenIds = new Set<string>();
   const starterTexts = new Set<string>();
   const seenPairKeys = new Set<string>();
-  const all: QuizQuestion[] = [];
 
   for (const q of starter) {
-    if (seenIds.has(q.id)) continue;
-    const qNorm = normalizeQuestionText(q.question);
     seenIds.add(q.id);
+    const qNorm = normalizeQuestionText(q.question);
     starterTexts.add(qNorm);
     seenPairKeys.add(`${qNorm}###${normalizeOptionsKey(q.options)}`);
-    all.push(q);
   }
 
-  const addBank = (bank: QuizQuestion[]): QuizQuestion[] => {
-    const kept: QuizQuestion[] = [];
-    for (const q of bank) {
-      const qNorm = normalizeQuestionText(q.question);
-      const pairKey = `${qNorm}###${normalizeOptionsKey(q.options)}`;
-      if (seenIds.has(q.id) || starterTexts.has(qNorm) || seenPairKeys.has(pairKey)) {
-        continue;
-      }
-      seenIds.add(q.id);
-      seenPairKeys.add(pairKey);
-      kept.push(q);
-      all.push(q);
+  const kept: QuizQuestion[] = [];
+  for (const q of bank) {
+    const qNorm = normalizeQuestionText(q.question);
+    const pairKey = `${qNorm}###${normalizeOptionsKey(q.options)}`;
+    if (seenIds.has(q.id) || starterTexts.has(qNorm) || seenPairKeys.has(pairKey)) {
+      continue;
     }
-    return kept;
-  };
-
-  const sgUnique = addBank(officialSg);
-  const polUnique = addBank(officialPol);
-  return { all, sgUnique, polUnique };
+    seenIds.add(q.id);
+    seenPairKeys.add(pairKey);
+    kept.push(q);
+  }
+  return kept;
 }
 
-const MERGED_BANKS = mergeUniqueQuestions(
-  STARTER_QUESTIONS,
-  SG_OFFICIAL_QUESTIONS,
-  POLICJA_OFFICIAL_QUESTIONS
-);
+let sgOfficialCache: QuizQuestion[] | null = null;
+let polOfficialCache: QuizQuestion[] | null = null;
+let sgOfficialPromise: Promise<QuizQuestion[]> | null = null;
+let polOfficialPromise: Promise<QuizQuestion[]> | null = null;
+
+export async function loadSgOfficialQuestions(): Promise<QuizQuestion[]> {
+  if (sgOfficialCache) return sgOfficialCache;
+  if (!sgOfficialPromise) {
+    sgOfficialPromise = import('./sgOfficialQuestions').then((mod) => {
+      sgOfficialCache = dedupeAgainstStarter(STARTER_QUESTIONS, mod.SG_OFFICIAL_QUESTIONS);
+      return sgOfficialCache;
+    });
+  }
+  return sgOfficialPromise;
+}
+
+export async function loadPolicjaOfficialQuestions(): Promise<QuizQuestion[]> {
+  if (polOfficialCache) return polOfficialCache;
+  if (!polOfficialPromise) {
+    polOfficialPromise = import('./policjaBank').then((mod) => {
+      polOfficialCache = dedupeAgainstStarter(STARTER_QUESTIONS, mod.POLICJA_OFFICIAL_QUESTIONS);
+      return polOfficialCache;
+    });
+  }
+  return polOfficialPromise;
+}
 
 export const STARTER_COUNT = STARTER_QUESTIONS.length;
-export const OFFICIAL_SG_RAW_COUNT = SG_OFFICIAL_QUESTIONS.length;
-export const OFFICIAL_SG_COUNT = MERGED_BANKS.sgUnique.length;
-export const OFFICIAL_POL_COUNT = MERGED_BANKS.polUnique.length;
-export const DEFAULT_QUESTIONS: QuizQuestion[] = MERGED_BANKS.all;
+export const OFFICIAL_SG_RAW_COUNT = 200;
+export const OFFICIAL_SG_COUNT = 198;
+export const OFFICIAL_POL_COUNT = 216;
+export const TOTAL_DEFAULT_COUNT = STARTER_COUNT + OFFICIAL_SG_COUNT + OFFICIAL_POL_COUNT;
+export const DEFAULT_QUESTIONS: QuizQuestion[] = STARTER_QUESTIONS;

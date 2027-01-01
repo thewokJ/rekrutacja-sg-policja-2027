@@ -1,23 +1,31 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Circle,
   Clock,
   ExternalLink,
   Mail,
   MapPin,
   Phone,
   Plus,
+  Stethoscope,
   Trash2,
 } from 'lucide-react';
+import { InterviewSimulator } from '../components/InterviewSimulator';
+import { RankingPanel } from '../components/RankingPanel';
+import { RanksView } from '../components/RanksView';
+import { ABO_CHECKLIST, EXAM_DAY_CHECKLIST } from '../data/extraChecklists';
 import {
   INTERVIEW_QUESTIONS,
   POLICJA_STAGES,
   SG_STAGES,
   SG_VS_POLICJA_COMPARISON,
 } from '../data/prepGuides';
+import { DEFAULT_RANKING_PROFILE } from '../data/rankingRules';
 import { KSP_UNIT_INFO, SG_UNITS } from '../data/units';
-import { calculateDocumentsProgress } from '../lib/scheduleGenerator';
-import type { AppState, DocStatus, DocumentItem, SgUnitId } from '../types/app';
+import { scoreSgFitness } from '../lib/fitnessScoring';
+import { calculateDocumentsProgress, getMedicalCertValidity } from '../lib/scheduleGenerator';
+import type { AppState, DocStatus, DocumentItem, RankingProfile, SgUnitId } from '../types/app';
 
 interface GuidesAndDocsViewProps {
   state: AppState;
@@ -25,9 +33,14 @@ interface GuidesAndDocsViewProps {
   onAddDocument: (doc: DocumentItem) => void;
   onDeleteDocument: (id: string) => void;
   onUpdateInterviewNote: (id: string, note: string) => void;
+  onUpdateInterviewRating: (id: string, rating: 'confident' | 'practice') => void;
+  onUpdateRankingProfile: (profile: RankingProfile) => void;
+  onUpdateMedicalCertDate: (dateIso: string) => void;
+  onToggleAboItem: (id: string) => void;
+  onToggleExamBagItem: (id: string) => void;
 }
 
-type GuideTab = 'docs' | 'units' | 'stages' | 'interview' | 'compare';
+type GuideTab = 'docs' | 'units' | 'stages' | 'interview' | 'ranking' | 'ranks' | 'examday' | 'compare';
 
 const GROUP_LABELS: Record<DocumentItem['group'], string> = {
   zlozenie: 'Do złożenia',
@@ -48,6 +61,11 @@ export function GuidesAndDocsView({
   onAddDocument,
   onDeleteDocument,
   onUpdateInterviewNote,
+  onUpdateInterviewRating,
+  onUpdateRankingProfile,
+  onUpdateMedicalCertDate,
+  onToggleAboItem,
+  onToggleExamBagItem,
 }: GuidesAndDocsViewProps) {
   const [tab, setTab] = useState<GuideTab>('docs');
   const [docFilter, setDocFilter] = useState<'all' | 'sg' | 'policja'>('all');
@@ -55,6 +73,26 @@ export function GuidesAndDocsView({
   const [newDocForm, setNewDocForm] = useState<'sg' | 'policja' | 'both'>('sg');
 
   const progress = calculateDocumentsProgress(state.documents, state.profile.activeFormation);
+  const sgScore = useMemo(
+    () => scoreSgFitness(state.sgInputs, state.profile.gender, state.profile.ageGroup),
+    [state.sgInputs, state.profile.gender, state.profile.ageGroup]
+  );
+  const certValidity = state.medicalCertDate
+    ? getMedicalCertValidity(state.medicalCertDate)
+    : null;
+  const aboChecked = state.aboChecked ?? {};
+  const examBagChecked = state.examBagChecked ?? {};
+  const aboDoneCount = ABO_CHECKLIST.filter((i) => aboChecked[i.id]).length;
+  const bagDoneCount = EXAM_DAY_CHECKLIST.filter((i) => examBagChecked[i.id]).length;
+  const bagGroups = useMemo(() => {
+    const groups: Record<string, typeof EXAM_DAY_CHECKLIST> = {};
+    for (const item of EXAM_DAY_CHECKLIST) {
+      const g = item.group ?? 'Inne';
+      if (!groups[g]) groups[g] = [];
+      groups[g].push(item);
+    }
+    return groups;
+  }, []);
   const filteredDocs = state.documents.filter((d) =>
     docFilter === 'all' ? true : d.formation === 'both' || d.formation === docFilter
   );
@@ -97,6 +135,9 @@ export function GuidesAndDocsView({
               { id: 'units', label: 'Jednostki' },
               { id: 'stages', label: 'Etapy i porady' },
               { id: 'interview', label: 'Rozmowa' },
+              { id: 'ranking', label: 'Ranking' },
+              { id: 'ranks', label: 'Stopnie' },
+              { id: 'examday', label: 'Dzień egzaminu & ABO' },
               { id: 'compare', label: 'SG vs KSP' },
             ] as { id: GuideTab; label: string }[]
           ).map((t) => (
@@ -343,14 +384,31 @@ export function GuidesAndDocsView({
             <p className="text-xs p-3 rounded-xl surface-muted text-secondary break-words">
               <strong>Nabór 2027:</strong> {KSP_UNIT_INFO.limit2027Note}
             </p>
-            <a
-              href={KSP_UNIT_INFO.website}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-pol-800 dark:text-pol-100 hover:underline break-all sm:break-normal"
-            >
-              rekrutacja-ksp.policja.gov.pl <ExternalLink className="w-3 h-3 shrink-0" />
-            </a>
+            <p className="text-xs text-secondary break-words">{KSP_UNIT_INFO.submissionNote}</p>
+            <p className="text-xs p-2.5 rounded-xl bg-pol-50 dark:bg-pol-800/25 border border-pol-800/25 text-secondary break-words">
+              <strong>Uposażenie:</strong> {KSP_UNIT_INFO.salaryNote}
+            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1 min-w-0">
+              <a
+                href={KSP_UNIT_INFO.website}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-pol-800 dark:text-pol-100 hover:underline break-all sm:break-normal"
+              >
+                rekrutacja-ksp.policja.gov.pl <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+              {KSP_UNIT_INFO.extraLinks.map((lnk) => (
+                <a
+                  key={lnk.url}
+                  href={lnk.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-secondary hover:text-pol-800 dark:hover:text-pol-100 hover:underline break-words"
+                >
+                  {lnk.label} <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -402,36 +460,204 @@ export function GuidesAndDocsView({
 
       {/* ROZMOWA KWALIFIKACYJNA */}
       {tab === 'interview' && (
-        <div className="space-y-4">
-          <p className="text-sm text-secondary">
-            Przygotuj swoje odpowiedzi na najczęstsze pytania komisji — wszystko zapisuje się lokalnie.
-          </p>
-          {INTERVIEW_QUESTIONS.map((q) => (
-            <div key={q.id} className="card p-4 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                    q.formation === 'policja'
-                      ? 'bg-pol-100 text-pol-800'
-                      : q.formation === 'sg'
-                        ? 'bg-sg-100 text-sg-800'
-                        : 'surface-muted text-secondary'
-                  }`}
-                >
-                  {q.formation === 'policja' ? 'KSP' : q.formation === 'sg' ? 'SG' : 'SG + KSP'}
-                </span>
-                <span className="font-semibold text-sm">{q.question}</span>
+        <div className="space-y-6">
+          <InterviewSimulator
+            notes={state.interviewNotes}
+            ratings={state.interviewRatings ?? {}}
+            onUpdateNote={onUpdateInterviewNote}
+            onUpdateRating={onUpdateInterviewRating}
+            activeFormation={state.profile.activeFormation}
+          />
+
+          <div className="space-y-3">
+            <h2 className="font-bold text-base">Lista wszystkich pytań ({INTERVIEW_QUESTIONS.length})</h2>
+            <p className="text-xs text-secondary">
+              Przygotuj swoje odpowiedzi na najczęstsze pytania komisji — wszystko zapisuje się lokalnie.
+            </p>
+            {INTERVIEW_QUESTIONS.map((q) => (
+              <div key={q.id} className="card p-4 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                      q.formation === 'policja'
+                        ? 'bg-pol-100 text-pol-800 dark:bg-pol-800/35 dark:text-pol-100'
+                        : q.formation === 'sg'
+                          ? 'bg-sg-100 text-sg-800 dark:bg-sg-600/35 dark:text-sg-100'
+                          : 'surface-muted text-secondary'
+                    }`}
+                  >
+                    {q.formation === 'policja' ? 'KSP' : q.formation === 'sg' ? 'SG' : 'SG + KSP'}
+                  </span>
+                  <span className="font-semibold text-sm">{q.question}</span>
+                </div>
+                <p className="text-xs text-muted">Wskazówka: {q.hint}</p>
+                <textarea
+                  rows={2}
+                  placeholder="Twoja odpowiedź / punkty do zapamiętania..."
+                  value={state.interviewNotes[q.id] ?? ''}
+                  onChange={(e) => onUpdateInterviewNote(q.id, e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent text-xs"
+                />
               </div>
-              <p className="text-xs text-muted">Wskazówka: {q.hint}</p>
-              <textarea
-                rows={2}
-                placeholder="Twoja odpowiedź / punkty do zapamiętania..."
-                value={state.interviewNotes[q.id] ?? ''}
-                onChange={(e) => onUpdateInterviewNote(q.id, e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-subtle bg-transparent text-xs"
-              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* RANKING */}
+      {tab === 'ranking' && (
+        <RankingPanel
+          rankingProfile={state.rankingProfile ?? DEFAULT_RANKING_PROFILE}
+          onChange={onUpdateRankingProfile}
+          sgTsfPoints={sgScore.recruitmentPoints}
+          activeFormation={state.profile.activeFormation}
+        />
+      )}
+
+      {/* STOPNIE */}
+      {tab === 'ranks' && <RanksView />}
+
+      {/* DZIEŃ EGZAMINU & ABO */}
+      {tab === 'examday' && (
+        <div className="space-y-6">
+          {/* 30-day medical cert alert & picker */}
+          <section className="card p-4 sm:p-5 space-y-3 border-t-4 border-t-amber-500">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Stethoscope className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <h2 className="font-bold text-base">Zaświadczenie lekarskie na TSF SG (30 dni)</h2>
+                  <p className="text-xs text-secondary">
+                    Wpisz datę wystawienia zaświadczenia, aby pilnować 30-dniowego terminu ważności.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <input
+                  type="date"
+                  value={state.medicalCertDate ?? ''}
+                  onChange={(e) => onUpdateMedicalCertDate(e.target.value)}
+                  className="min-h-[44px] px-3 py-2 rounded-xl border border-subtle bg-[var(--surface-card)] text-sm font-mono"
+                />
+                {state.medicalCertDate && (
+                  <button
+                    onClick={() => onUpdateMedicalCertDate('')}
+                    className="min-h-[44px] px-3 py-2 rounded-xl border border-subtle text-xs font-semibold text-muted hover:text-red-600 cursor-pointer"
+                  >
+                    Wyczyść
+                  </button>
+                )}
+              </div>
             </div>
-          ))}
+            {certValidity && (
+              <div
+                className={`p-3 rounded-xl text-xs sm:text-sm font-medium border ${
+                  certValidity.status === 'expired'
+                    ? 'border-red-500/50 bg-red-100/70 dark:bg-red-900/25 text-red-800 dark:text-red-200'
+                    : certValidity.status === 'warning'
+                      ? 'border-amber-500/50 bg-amber-100/70 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200'
+                      : 'border-sg-500/40 bg-sg-50 dark:bg-sg-800/25 text-sg-900 dark:text-sg-100'
+                }`}
+              >
+                Ważne do: <strong className="font-mono">{certValidity.validUntil}</strong> ·{' '}
+                {certValidity.status === 'expired'
+                  ? `WYGASŁO ${Math.abs(certValidity.daysLeft)} dni temu — umów nowe zaświadczenie!`
+                  : certValidity.status === 'warning'
+                    ? `Uwaga: zostało tylko ${certValidity.daysLeft} dni!`
+                    : `OK — pozostało ${certValidity.daysLeft} dni ważności.`}
+              </div>
+            )}
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {/* ABO checklist */}
+            <section className="card p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-bold text-base">Przygotowanie do ABO</h2>
+                  <p className="text-xs text-secondary">Zbierz dane przed wypełnieniem Ankiety Bezpieczeństwa Osobowego.</p>
+                </div>
+                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full surface-muted shrink-0">
+                  {aboDoneCount}/{ABO_CHECKLIST.length}
+                </span>
+              </div>
+              <ul className="divide-y divide-[var(--surface-border)]">
+                {ABO_CHECKLIST.map((item) => {
+                  const checked = Boolean(aboChecked[item.id]);
+                  return (
+                    <li key={item.id} className="py-2.5">
+                      <button
+                        onClick={() => onToggleAboItem(item.id)}
+                        className="w-full text-left flex items-start gap-2.5 min-h-[44px] cursor-pointer"
+                      >
+                        <span className="pt-0.5 shrink-0 text-muted">
+                          {checked ? (
+                            <CheckCircle2 className="w-5 h-5 text-sg-600" />
+                          ) : (
+                            <Circle className="w-5 h-5" />
+                          )}
+                        </span>
+                        <span className="min-w-0">
+                          <span className={`block text-sm font-semibold ${checked ? 'line-through opacity-65' : ''}`}>
+                            {item.title}
+                          </span>
+                          <span className="block text-xs text-secondary mt-0.5">{item.detail}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            {/* Exam day packing checklist */}
+            <section className="card p-4 sm:p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-bold text-base">Checklista dnia egzaminu</h2>
+                  <p className="text-xs text-secondary">Co spakować na poszczególne etapy rekrutacji.</p>
+                </div>
+                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full surface-muted shrink-0">
+                  {bagDoneCount}/{EXAM_DAY_CHECKLIST.length}
+                </span>
+              </div>
+
+              {Object.entries(bagGroups).map(([groupName, items]) => (
+                <div key={groupName} className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted pt-1">
+                    {groupName}
+                  </div>
+                  <ul className="divide-y divide-[var(--surface-border)] rounded-xl border border-subtle px-3">
+                    {items.map((item) => {
+                      const checked = Boolean(examBagChecked[item.id]);
+                      return (
+                        <li key={item.id} className="py-2">
+                          <button
+                            onClick={() => onToggleExamBagItem(item.id)}
+                            className="w-full text-left flex items-start gap-2.5 min-h-[44px] cursor-pointer"
+                          >
+                            <span className="pt-0.5 shrink-0 text-muted">
+                              {checked ? (
+                                <CheckCircle2 className="w-5 h-5 text-sg-600" />
+                              ) : (
+                                <Circle className="w-5 h-5" />
+                              )}
+                            </span>
+                            <span className="min-w-0">
+                              <span className={`block text-sm font-semibold ${checked ? 'line-through opacity-65' : ''}`}>
+                                {item.title}
+                              </span>
+                              <span className="block text-xs text-secondary mt-0.5">{item.detail}</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          </div>
         </div>
       )}
 
