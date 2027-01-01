@@ -11,6 +11,7 @@ export type NavTab =
   | 'knowledge'
   | 'fitness'
   | 'guides'
+  | 'studies'
   | 'timeline'
   | 'calendar'
   | 'settings';
@@ -223,4 +224,5 @@ export interface AppState {
   aboChecked?: Record<string, boolean>;
   examBagChecked?: Record<string, boolean>;
   interviewRatings?: Record<string, 'confident' | 'practice'>;
+  studiesChecked?: Record<string, boolean>;
 }

@@ -32,6 +32,8 @@ import { FitnessView } from './views/FitnessView';
 import { GuidesAndDocsView } from './views/GuidesAndDocsView';
 import { KnowledgeView } from './views/KnowledgeView';
 import { SettingsView } from './views/SettingsView';
+import { buildStudyCalendarEvents, type StudyProgram } from './data/studiesData';
+import { StudiesView } from './views/StudiesView';
 import { TimelineView } from './views/TimelineView';
 
 export function App() {
@@ -239,6 +241,26 @@ export function App() {
       interviewRatings: { ...(prev.interviewRatings ?? {}), [id]: rating },
     }));
 
+  const toggleStudyItem = (id: string) =>
+    setState((prev) => {
+      const current = prev.studiesChecked ?? {};
+      return {
+        ...prev,
+        studiesChecked: { ...current, [id]: !current[id] },
+      };
+    });
+
+  const addStudyProgramToCalendar = (program: StudyProgram): number => {
+    const res = buildStudyCalendarEvents(program, state.calendarEvents);
+    if (res.addedCount > 0) {
+      setState((prev) => ({
+        ...prev,
+        calendarEvents: buildStudyCalendarEvents(program, prev.calendarEvents).events,
+      }));
+    }
+    return res.addedCount;
+  };
+
   const updateRankingProfile = (rankingProfile: RankingProfile) =>
     setState((prev) => ({ ...prev, rankingProfile }));
 
@@ -346,6 +368,13 @@ export function App() {
           onUpdateMedicalCertDate={updateMedicalCertDate}
           onToggleAboItem={toggleAboItem}
           onToggleExamBagItem={toggleExamBagItem}
+        />
+      )}
+      {activeTab === 'studies' && (
+        <StudiesView
+          studiesChecked={state.studiesChecked ?? {}}
+          onToggleStudyItem={toggleStudyItem}
+          onAddProgramToCalendar={addStudyProgramToCalendar}
         />
       )}
       {activeTab === 'timeline' && (

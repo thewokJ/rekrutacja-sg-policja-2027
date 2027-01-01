@@ -4,6 +4,7 @@ import {
   Calendar,
   Compass,
   Dumbbell,
+  GraduationCap,
   LayoutDashboard,
   ListChecks,
   Menu,
@@ -32,13 +33,14 @@ const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof L
   { id: 'knowledge', label: 'Test wiedzy', shortLabel: 'Wiedza', icon: BookOpen },
   { id: 'fitness', label: 'Sprawność fizyczna', shortLabel: 'Sprawność', icon: Dumbbell },
   { id: 'guides', label: 'Porady i dokumenty', shortLabel: 'Porady', icon: Compass },
+  { id: 'studies', label: 'Studia', shortLabel: 'Studia', icon: GraduationCap },
   { id: 'timeline', label: 'Terminarz', shortLabel: 'Terminarz', icon: ListChecks },
   { id: 'calendar', label: 'Kalendarz', shortLabel: 'Kalendarz', icon: Calendar },
   { id: 'settings', label: 'Ustawienia', shortLabel: 'Ustawienia', icon: Settings },
 ];
 
 const MOBILE_PRIMARY_TABS: NavTab[] = ['dashboard', 'knowledge', 'fitness', 'guides'];
-const MOBILE_MORE_TABS: NavTab[] = ['timeline', 'calendar', 'settings'];
+const MOBILE_MORE_TABS: NavTab[] = ['studies', 'timeline', 'calendar', 'settings'];
 
 export function Layout({
   activeTab,
